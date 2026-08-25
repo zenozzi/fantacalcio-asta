@@ -1,0 +1,92 @@
+# Asta del Fantacalcio
+
+App web per fare l'asta del fantacalcio in tempo reale con gli amici: si crea una
+lobby con un codice, ognuno entra da telefono/PC, l'host imposta le regole e
+avvia l'asta. I giocatori vengono proposti uno alla volta (nell'ordine scelto
+dall'host), tutti possono rilanciare finche' scade il tempo, e a chi offre di
+piu' viene scalato il budget.
+
+## Cosa c'e' e cosa no (onesto)
+
+- **C'e'**: lobby con codice univoco, impostazioni host (budget, tempo per
+  giocatore, rilancio minimo, ordine di chiamata, lingua IT/EN, Serie A e/o
+  Champions League), asta vera in tempo reale con timer e "anti-snipe" (se
+  arriva un rilancio negli ultimi 5 secondi, il timer si allunga di 5 secondi
+  e la barra torna piena, cosi' non si vince solo per un rilancio dell'ultimo
+  istante — puo' succedere piu' volte di fila), riconnessione automatica se
+  qualcuno perde la connessione a meta' asta (il posto/budget/rosa restano
+  suoi, non vanno persi), risultati finali con rosa di ognuno.
+- **Rispetto dei ruoli (facoltativo)**: se l'host attiva "Rispetta i ruoli in
+  rosa" nelle impostazioni, nessuno puo' offrire su un ruolo che ha gia'
+  completato (di default 3 portieri, 8 difensori, 8 centrocampisti, 6
+  attaccanti — modificabile). Disattivato di default per restare semplice.
+- **Spettatori**: chi entra in lobby puo' scegliere "entra solo per
+  guardare" — vede tutto ma non puo' offrire, utile per chi vuole seguire
+  l'asta senza parteciparvi.
+- **Controlli host durante l'asta**: pausa/riprendi (congela davvero il
+  countdown, non solo visivamente) e "annulla ultima vendita" (rimedio per
+  un clic sbagliato o un'offerta letta male a voce — rimborsa il budget e
+  rimette il giocatore in coda).
+- **Il tuo listone**: nelle impostazioni della lobby, l'host puo' incollare
+  un elenco proprio (nome,squadra,ruolo,quotazione — una riga per giocatore)
+  al posto del listone di esempio incluso. Utile per usare i prezzi veri
+  dell'anno in corso.
+- **Suoni ed effetti**: un breve suono ad ogni rilancio e alla vendita/al
+  giocatore invenduto, un "tic" negli ultimi 5 secondi, coriandoli quando
+  l'asta finisce — tutto generato al volo (Web Audio/CSS), nessun file
+  audio da scaricare.
+- **Non c'e' ancora**: la chat vocale ("come se fosse una chiamata") — e'
+  stata rimandata apposta a un secondo passaggio, per far funzionare bene
+  prima la parte dell'asta vera.
+- **Dati dei giocatori**: dataset di esempio (210 giocatori reali di Serie A
+  e di club europei di Champions League, con quotazione approssimativa) dentro
+  `data/players.json` — non e' il listone ufficiale aggiornato di quest'anno,
+  serve per giocare subito. Puoi modificarlo/espanderlo a mano (stesso formato
+  del JSON: `name`, `team`, `role` P/D/C/A, `league`, `price`), oppure — piu'
+  comodo — usare "Il tuo listone" nelle impostazioni della lobby per incollare
+  un elenco vero senza toccare codice.
+- **"Piu' forti/meno forti"** come ordine di chiamata usa la stessa
+  `price` di "piu'/meno costosi": non c'e' nel dataset un dato di forza
+  separato dalla quotazione.
+
+## Come si avvia in locale
+
+Serve [Node.js](https://nodejs.org) (18 o piu' recente) installato.
+
+```
+npm install
+npm start
+```
+
+Poi apri `http://localhost:3000` nel browser. Chi e' sulla stessa rete
+WiFi puo' entrare andando su `http://<il-tuo-ip-locale>:3000` (l'IP lo trovi
+con `ipconfig`, cerca "Indirizzo IPv4").
+
+## Come si mette online per far entrare amici da fuori casa
+
+Il modo piu' semplice e gratuito e' [Render](https://render.com):
+
+1. Crea un account Render (gratuito) e collega il tuo account GitHub.
+2. Metti questa cartella in un repository GitHub (anche privato va bene).
+3. Su Render: "New +" -> "Web Service" -> scegli il repository. Render trova
+   gia' da solo `render.yaml` incluso in questa cartella e configura tutto
+   automaticamente (comando di build/avvio, piano gratuito).
+4. Dopo qualche minuto di deploy avrai un indirizzo tipo
+   `https://fantacalcio-asta.onrender.com` da mandare agli amici.
+
+Nota sul piano gratuito di Render: il servizio "si addormenta" dopo un po'
+di inattivita' e il primo che apre il link dopo una pausa lunga aspetta
+qualche decina di secondi mentre si risveglia — normale, non e' un errore.
+
+## Come si testa che funzioni davvero (prima di usarla con gli amici)
+
+```
+npm test
+```
+
+Fa partire un server di prova due volte, simula piu' partecipanti con
+socket.io, e controlla che tutto funzioni davvero (non solo che il codice
+non abbia errori di sintassi): creazione lobby, impostazioni, offerte,
+timer e anti-snipe, vendita del giocatore, riconnessione a meta' asta,
+rispetto dei ruoli, spettatori, pausa/ripresa, annulla ultima vendita,
+import del listone via CSV.

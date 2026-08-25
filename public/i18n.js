@@ -1,0 +1,161 @@
+"use strict";
+
+// Dizionario piccolo apposta: copre solo le stringhe statiche dell'interfaccia
+// (data-t nell'HTML) piu' quelle usate direttamente da app.js. I nomi dei
+// giocatori/squadre restano quelli originali in entrambe le lingue: non ha
+// senso tradurli.
+const I18N = {
+  it: {
+    createLobby: "Crea una lobby",
+    yourName: "Il tuo nome",
+    createLobbyBtn: "Crea lobby",
+    joinLobby: "Entra in una lobby",
+    lobbyCode: "Codice lobby",
+    joinLobbyBtn: "Entra",
+    lobbyCodeLabel: "Codice della lobby",
+    copyCode: "Copia codice",
+    copyCodeDone: "Copiato!",
+    participants: "Partecipanti",
+    settings: "Impostazioni asta",
+    leagues: "Giocatori da includere",
+    budget: "Budget iniziale (crediti a testa)",
+    nominationSeconds: "Tempo per offrire su ogni giocatore (secondi)",
+    minIncrement: "Rilancio minimo",
+    order: "Ordine di chiamata dei giocatori",
+    orderExpensive: "Piu' costosi prima",
+    orderCheap: "Meno costosi prima",
+    orderStrong: "Piu' forti prima",
+    orderWeak: "Meno forti prima",
+    orderRandom: "Casuale",
+    language: "Lingua dell'app per tutti",
+    saveSettings: "Salva impostazioni",
+    orderHint: "Nota: \"piu' forti/meno forti\" usa la stessa quotazione di \"piu'/meno costosi\" come riferimento di forza (non abbiamo un altro dato di livello per ogni giocatore).",
+    settingsReadonlyTitle: "Impostazioni (decise dall'host)",
+    startAuction: "Avvia l'asta",
+    waitingForHost: "In attesa che l'host avvii l'asta...",
+    basePrice: "Quotazione",
+    currentBid: "Offerta attuale",
+    yourBudget: "Il tuo budget",
+    bidBtn: "Offri",
+    soldLog: "Ultimi giocatori",
+    resultsTitle: "Asta conclusa",
+    nobody: "nessuno",
+    sold: "Venduto a",
+    unsold: "Non assegnato",
+    for: "per",
+    errNeedName: "Serve un nome.",
+    errNeedCode: "Inserisci il codice della lobby.",
+    connecting: "Connessione...",
+    host: "host",
+    disconnected: "disconnesso",
+    lobbyClosed: "La lobby e' stata chiusa.",
+    spent: "Speso",
+    remaining: "Rimasto",
+    squad: "Rosa",
+    roleP: "Portiere",
+    roleD: "Difensore",
+    roleC: "Centrocampista",
+    roleA: "Attaccante",
+    joinAsSpectator: "Entra solo per guardare (niente offerte)",
+    spectatorTag: "spettatore",
+    enforceRoster: "Rispetta i ruoli in rosa",
+    importTitle: "Usa il tuo listone (facoltativo)",
+    importHint: "Incolla un elenco con 4 colonne separate da virgola: nome,squadra,ruolo,quotazione (ruolo: P/D/C/A). Una riga per giocatore. Se lo lasci vuoto resta il listone di esempio incluso nell'app.",
+    importBtn: "Importa listone",
+    importClearBtn: "Torna al listone di esempio",
+    importSuccess: "giocatori importati",
+    importCleared: "Tornato al listone di esempio.",
+    pauseBtn: "Pausa",
+    resumeBtn: "Riprendi",
+    undoBtn: "Annulla ultima vendita",
+    pausedBanner: "⏸ Asta in pausa",
+    customPoolNote: "Stai usando il tuo listone importato",
+  },
+  en: {
+    createLobby: "Create a lobby",
+    yourName: "Your name",
+    createLobbyBtn: "Create lobby",
+    joinLobby: "Join a lobby",
+    lobbyCode: "Lobby code",
+    joinLobbyBtn: "Join",
+    lobbyCodeLabel: "Lobby code",
+    copyCode: "Copy code",
+    copyCodeDone: "Copied!",
+    participants: "Participants",
+    settings: "Auction settings",
+    leagues: "Players to include",
+    budget: "Starting budget (credits each)",
+    nominationSeconds: "Time to bid on each player (seconds)",
+    minIncrement: "Minimum raise",
+    order: "Player nomination order",
+    orderExpensive: "Most expensive first",
+    orderCheap: "Cheapest first",
+    orderStrong: "Strongest first",
+    orderWeak: "Weakest first",
+    orderRandom: "Random",
+    language: "App language for everyone",
+    saveSettings: "Save settings",
+    orderHint: "Note: \"strongest/weakest\" uses the same price as \"most/least expensive\" as the strength reference (we don't have a separate skill rating per player).",
+    settingsReadonlyTitle: "Settings (decided by the host)",
+    startAuction: "Start auction",
+    waitingForHost: "Waiting for the host to start the auction...",
+    basePrice: "Base price",
+    currentBid: "Current bid",
+    yourBudget: "Your budget",
+    bidBtn: "Bid",
+    soldLog: "Recent players",
+    resultsTitle: "Auction finished",
+    nobody: "nobody",
+    sold: "Sold to",
+    unsold: "Unsold",
+    for: "for",
+    errNeedName: "A name is required.",
+    errNeedCode: "Enter the lobby code.",
+    connecting: "Connecting...",
+    host: "host",
+    disconnected: "disconnected",
+    lobbyClosed: "The lobby was closed.",
+    spent: "Spent",
+    remaining: "Remaining",
+    squad: "Squad",
+    roleP: "Goalkeeper",
+    roleD: "Defender",
+    roleC: "Midfielder",
+    roleA: "Forward",
+    joinAsSpectator: "Join to watch only (no bidding)",
+    spectatorTag: "spectator",
+    enforceRoster: "Enforce squad roles",
+    importTitle: "Use your own player list (optional)",
+    importHint: "Paste a list with 4 comma-separated columns: name,team,role,price (role: P/D/C/A). One line per player. Leave it empty to keep the built-in sample list.",
+    importBtn: "Import list",
+    importClearBtn: "Back to sample list",
+    importSuccess: "players imported",
+    importCleared: "Back to the sample list.",
+    pauseBtn: "Pause",
+    resumeBtn: "Resume",
+    undoBtn: "Undo last sale",
+    pausedBanner: "⏸ Auction paused",
+    customPoolNote: "You're using your imported player list",
+  },
+};
+
+let currentLang = "it";
+
+function t(key) {
+  return (I18N[currentLang] && I18N[currentLang][key]) || (I18N.it[key] || key);
+}
+
+function applyStaticTranslations() {
+  document.querySelectorAll("[data-t]").forEach((el) => {
+    el.textContent = t(el.getAttribute("data-t"));
+  });
+}
+
+function setLang(lang) {
+  currentLang = I18N[lang] ? lang : "it";
+  applyStaticTranslations();
+  document.querySelectorAll(".lang-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.lang === currentLang);
+  });
+  document.documentElement.lang = currentLang;
+}

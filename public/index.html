@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Asta del Fantacalcio</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">⚽ <span>Asta del Fantacalcio</span></div>
+    <div class="lang-switch" id="langSwitch" hidden>
+      <button data-lang="it" class="lang-btn active">IT</button>
+      <button data-lang="en" class="lang-btn">EN</button>
+    </div>
+  </header>
+
+  <main id="app-main">
+
+    <!-- ============ LANDING ============ -->
+    <section id="screen-landing" class="screen">
+      <div class="card-row">
+
+        <div class="card">
+          <h2 data-t="createLobby">Crea una lobby</h2>
+          <label data-t="yourName">Il tuo nome</label>
+          <input id="createName" type="text" maxlength="30" placeholder="Es. Marco" />
+          <button id="btnCreate" class="primary" data-t="createLobbyBtn">Crea lobby</button>
+        </div>
+
+        <div class="card">
+          <h2 data-t="joinLobby">Entra in una lobby</h2>
+          <label data-t="lobbyCode">Codice lobby</label>
+          <input id="joinCode" type="text" maxlength="5" placeholder="ABCDE" style="text-transform:uppercase" />
+          <label data-t="yourName">Il tuo nome</label>
+          <input id="joinName" type="text" maxlength="30" placeholder="Es. Luca" />
+          <label class="check" style="margin-top:14px">
+            <input type="checkbox" id="joinSpectator" /> <span data-t="joinAsSpectator">Entra solo per guardare (niente offerte)</span>
+          </label>
+          <button id="btnJoin" class="primary" data-t="joinLobbyBtn">Entra</button>
+        </div>
+
+      </div>
+      <p id="landingError" class="error"></p>
+    </section>
+
+    <!-- ============ LOBBY (waiting room) ============ -->
+    <section id="screen-lobby" class="screen">
+      <div class="lobby-header">
+        <div>
+          <div class="muted" data-t="lobbyCodeLabel">Codice della lobby</div>
+          <div class="code" id="lobbyCodeDisplay">-----</div>
+        </div>
+        <button id="btnCopyCode" data-t="copyCode">Copia codice</button>
+      </div>
+
+      <div class="card-row">
+        <div class="card">
+          <h2 data-t="participants">Partecipanti</h2>
+          <ul id="participantsList" class="participants-list"></ul>
+        </div>
+
+        <div class="card" id="settingsCard">
+          <h2 data-t="settings">Impostazioni asta</h2>
+
+          <div id="leaguesBlock">
+            <label data-t="leagues">Giocatori da includere</label>
+            <div class="checks">
+              <label class="check"><input type="checkbox" value="Serie A" class="league-check" /> Serie A</label>
+              <label class="check"><input type="checkbox" value="Champions League" class="league-check" /> Champions League</label>
+            </div>
+          </div>
+
+          <label data-t="budget">Budget iniziale (crediti a testa)</label>
+          <input id="settingBudget" type="number" min="50" max="5000" step="10" />
+
+          <label data-t="nominationSeconds">Tempo per offrire su ogni giocatore (secondi)</label>
+          <input id="settingSeconds" type="number" min="10" max="300" step="5" />
+
+          <label data-t="minIncrement">Rilancio minimo</label>
+          <input id="settingIncrement" type="number" min="1" max="100" step="1" />
+
+          <label data-t="order">Ordine di chiamata dei giocatori</label>
+          <select id="settingOrder">
+            <option value="expensive_first" data-t="orderExpensive">Piu' costosi prima</option>
+            <option value="cheap_first" data-t="orderCheap">Meno costosi prima</option>
+            <option value="strong_first" data-t="orderStrong">Piu' forti prima</option>
+            <option value="weak_first" data-t="orderWeak">Meno forti prima</option>
+            <option value="random" data-t="orderRandom">Casuale</option>
+          </select>
+
+          <label data-t="language">Lingua dell'app per tutti</label>
+          <select id="settingLanguage">
+            <option value="it">Italiano</option>
+            <option value="en">English</option>
+          </select>
+
+          <label class="check" style="margin-top:16px">
+            <input type="checkbox" id="settingEnforceRoster" /> <span data-t="enforceRoster">Rispetta i ruoli in rosa</span>
+          </label>
+          <div id="squadSlotsBlock" class="squad-slots">
+            <div class="slot-input"><label data-t="roleP">Portiere</label><input type="number" id="slotP" min="0" max="20" /></div>
+            <div class="slot-input"><label data-t="roleD">Difensore</label><input type="number" id="slotD" min="0" max="20" /></div>
+            <div class="slot-input"><label data-t="roleC">Centrocampista</label><input type="number" id="slotC" min="0" max="20" /></div>
+            <div class="slot-input"><label data-t="roleA">Attaccante</label><input type="number" id="slotA" min="0" max="20" /></div>
+          </div>
+
+          <button id="btnSaveSettings" data-t="saveSettings">Salva impostazioni</button>
+          <p class="hint" data-t="orderHint">
+            Nota: "piu' forti/meno forti" usa la stessa quotazione di "piu'/meno costosi" come riferimento di forza (non abbiamo un altro dato di livello per ogni giocatore).
+          </p>
+        </div>
+      </div>
+
+      <div class="card" id="importCard">
+        <h2 data-t="importTitle">Usa il tuo listone (facoltativo)</h2>
+        <p class="hint" data-t="importHint">
+          Incolla un elenco con 4 colonne separate da virgola: nome,squadra,ruolo,quotazione (ruolo: P/D/C/A). Una riga per giocatore. Se lo lasci vuoto resta il listone di esempio incluso nell'app.
+        </p>
+        <textarea id="importCsv" rows="6" placeholder="nome,squadra,ruolo,quotazione&#10;Mario Rossi,Squadra,A,25"></textarea>
+        <button id="btnImportCsv" data-t="importBtn">Importa listone</button>
+        <button id="btnClearCsv" data-t="importClearBtn">Torna al listone di esempio</button>
+        <p id="importStatus" class="hint"></p>
+      </div>
+
+      <div id="settingsReadonly" class="card" hidden>
+        <h2 data-t="settingsReadonlyTitle">Impostazioni (decise dall'host)</h2>
+        <div id="settingsSummary"></div>
+      </div>
+
+      <button id="btnStartAuction" class="primary big" data-t="startAuction" hidden>Avvia l'asta</button>
+      <p id="lobbyHint" class="hint" data-t="waitingForHost">In attesa che l'host avvii l'asta...</p>
+      <p id="lobbyError" class="error"></p>
+    </section>
+
+    <!-- ============ AUCTION ============ -->
+    <section id="screen-auction" class="screen">
+      <div class="host-controls" id="hostControls" hidden>
+        <button id="btnPause" data-t="pauseBtn">Pausa</button>
+        <button id="btnResume" data-t="resumeBtn" hidden>Riprendi</button>
+        <button id="btnUndo" data-t="undoBtn">Annulla ultima vendita</button>
+      </div>
+      <p id="pausedBanner" class="paused-banner" hidden data-t="pausedBanner">⏸ Asta in pausa</p>
+
+      <div class="auction-layout">
+
+        <div class="auction-main">
+          <div class="player-card" id="playerCard">
+            <div class="player-league" id="playerLeague">-</div>
+            <div class="player-name" id="playerName">-</div>
+            <div class="player-meta">
+              <span id="playerTeam">-</span> · <span id="playerRole">-</span>
+            </div>
+            <div class="player-base-price">
+              <span data-t="basePrice">Quotazione</span>: <span id="playerBasePrice">-</span>
+            </div>
+          </div>
+
+          <div class="timer-wrap">
+            <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
+            <div class="timer-text"><span id="timerSeconds">--</span>s</div>
+          </div>
+
+          <div class="bid-status">
+            <div class="highest-bid">
+              <span data-t="currentBid">Offerta attuale</span>:
+              <strong id="highestBidAmount">0</strong>
+              <span id="highestBidderWrap"> — <span id="highestBidderName">-</span></span>
+            </div>
+            <div class="your-budget">
+              <span data-t="yourBudget">Il tuo budget</span>: <strong id="yourBudget">-</strong>
+            </div>
+          </div>
+
+          <div id="squadProgress" class="squad-progress" hidden></div>
+
+          <div class="bid-controls">
+            <button class="bid-btn" data-add="1">+1</button>
+            <button class="bid-btn" data-add="5">+5</button>
+            <button class="bid-btn" data-add="10">+10</button>
+            <input id="customBid" type="number" min="1" />
+            <button id="btnBid" class="primary" data-t="bidBtn">Offri</button>
+          </div>
+          <p id="auctionError" class="error"></p>
+        </div>
+
+        <aside class="auction-sidebar">
+          <h3 data-t="participants">Partecipanti</h3>
+          <ul id="auctionParticipants" class="participants-list"></ul>
+
+          <h3 data-t="soldLog">Ultimi giocatori</h3>
+          <ul id="soldLog" class="sold-log"></ul>
+        </aside>
+
+      </div>
+    </section>
+
+    <!-- ============ RESULTS ============ -->
+    <section id="screen-results" class="screen">
+      <h2 data-t="resultsTitle">Asta conclusa</h2>
+      <div id="resultsGrid" class="results-grid"></div>
+    </section>
+
+  </main>
+</div>
+
+<div id="saleToast" class="sale-toast"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="i18n.js"></script>
+<script src="sounds.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

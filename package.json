@@ -1,0 +1,20 @@
+{
+  "name": "fantacalcio-asta",
+  "version": "1.0.0",
+  "description": "Asta del fantacalcio online, in tempo reale, con lobby a codice.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/smoke.js && node tests/smoke_features.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.7.5"
+  }
+}

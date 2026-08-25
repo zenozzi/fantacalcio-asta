@@ -1,0 +1,556 @@
+"use strict";
+
+const crypto = require("crypto");
+
+// Stato di tutte le lobby in memoria: si azzera se il server si riavvia,
+// va bene per una serata di asta, non serve un database vero per questo.
+const lobbies = new Map();
+
+const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // niente 0/O/1/I, si confondono a voce/a schermo
+const CODE_LENGTH = 5;
+
+// Composizione classica di una rosa da fantacalcio (3 portieri, 8 difensori,
+// 8 centrocampisti, 6 attaccanti = 25 giocatori): usata come default quando
+// l'host attiva "rispetta i ruoli", non e' un vincolo del gioco in se'.
+const DEFAULT_SQUAD_SLOTS = { P: 3, D: 8, C: 8, A: 6 };
+
+const DEFAULT_SETTINGS = {
+  leagues: ["Serie A"],
+  budget: 500,
+  nominationSeconds: 60,
+  order: "expensive_first", // expensive_first | cheap_first | strong_first | weak_first | random
+  language: "it",
+  minIncrement: 1,
+  enforceRoster: false, // se true, nessuno puo' offrire su un ruolo che ha gia' completato
+  squadSlots: { ...DEFAULT_SQUAD_SLOTS },
+};
+
+const ORDER_LABELS = new Set(["expensive_first", "cheap_first", "strong_first", "weak_first", "random"]);
+const LEAGUE_LABELS = new Set(["Serie A", "Champions League"]);
+const ROLE_LABELS = new Set(["P", "D", "C", "A"]);
+
+function generateCode() {
+  let code;
+  do {
+    code = "";
+    for (let i = 0; i < CODE_LENGTH; i++) {
+      code += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+    }
+  } while (lobbies.has(code));
+  return code;
+}
+
+// Ogni partecipante ha un'identita' stabile (pid) separata dal socketId di
+// turno: il socketId cambia ad ogni riconnessione (wifi che salta, telefono
+// che si blocca, pagina ricaricata per sbaglio durante un'asta lunga una
+// serata intera - scenario reale, non raro), ma il pid e il token restano
+// gli stessi, cosi' chi si riconnette puo' recuperare il proprio budget e
+// la propria rosa invece di perderli o essere scambiato per un nuovo utente.
+function makeParticipant(name, budget, isSpectator) {
+  return {
+    pid: crypto.randomUUID(),
+    token: crypto.randomUUID(),
+    name,
+    socketId: null,
+    budget,
+    remainingBudget: budget,
+    squad: [],
+    connected: true,
+    isSpectator: !!isSpectator,
+  };
+}
+
+function createLobby(socketId, hostName) {
+  const code = generateCode();
+  const host = makeParticipant(hostName, DEFAULT_SETTINGS.budget);
+  host.socketId = socketId;
+
+  const lobby = {
+    code,
+    hostPid: host.pid,
+    status: "lobby", // lobby | auction | finished
+    settings: { ...DEFAULT_SETTINGS, squadSlots: { ...DEFAULT_SETTINGS.squadSlots } },
+    participants: new Map([[host.pid, host]]), // pid -> participant
+    queue: [],
+    current: null, // { player, highestBid, highestBidderPid, deadline, segmentMs }
+    soldLog: [],
+    paused: false,
+    pausedRemainingMs: null,
+    customPlayers: null, // se l'host importa un CSV, sostituisce ALL_PLAYERS per questa lobby
+  };
+  lobbies.set(code, lobby);
+  return { lobby, participant: host };
+}
+
+function getLobby(code) {
+  return lobbies.get((code || "").toUpperCase());
+}
+
+function findPidBySocket(lobby, socketId) {
+  for (const p of lobby.participants.values()) {
+    if (p.socketId === socketId) return p.pid;
+  }
+  return null;
+}
+
+function joinLobby(code, socketId, name, isSpectator) {
+  const lobby = getLobby(code);
+  if (!lobby) return { ok: false, error: "Nessuna lobby con questo codice." };
+  if (lobby.status !== "lobby") return { ok: false, error: "L'asta di questa lobby e' gia' iniziata." };
+  if (!name || !name.trim()) return { ok: false, error: "Serve un nome." };
+
+  const participant = makeParticipant(name.trim().slice(0, 30), lobby.settings.budget, isSpectator);
+  participant.socketId = socketId;
+  lobby.participants.set(participant.pid, participant);
+  return { ok: true, lobby, participant };
+}
+
+// Riaggancia una connessione persa: il client manda il token salvato in
+// locale (localStorage), non il pid, cosi' un estraneo non puo' "rubare"
+// il posto di qualcun altro solo indovinando/vedendo il codice lobby.
+function rejoinLobby(code, socketId, pid, token) {
+  const lobby = getLobby(code);
+  if (!lobby) return { ok: false, error: "Nessuna lobby con questo codice." };
+  const participant = lobby.participants.get(pid);
+  if (!participant || participant.token !== token) {
+    return { ok: false, error: "Non riconosco questa sessione in questa lobby." };
+  }
+  participant.socketId = socketId;
+  participant.connected = true;
+  return { ok: true, lobby, participant };
+}
+
+function deleteLobby(code) {
+  lobbies.delete(code);
+}
+
+function markDisconnected(code, socketId) {
+  const lobby = getLobby(code);
+  if (!lobby) return null;
+  const pid = findPidBySocket(lobby, socketId);
+  if (!pid) return null;
+  const participant = lobby.participants.get(pid);
+  participant.connected = false;
+  participant.socketId = null;
+  // Se se ne va l'host prima che l'asta cominci, la lobby non ha piu' senso:
+  // nessun altro puo' cambiare le impostazioni o avviare l'asta. Ad asta
+  // gia' iniziata invece si tiene in vita: l'host puo' solo riconnettersi
+  // (vedi rejoinLobby), non serve annullare tutto per un drop temporaneo.
+  if (pid === lobby.hostPid && lobby.status === "lobby") {
+    lobbies.delete(lobby.code);
+    return { lobby, deleted: true };
+  }
+  return { lobby, deleted: false, pid };
+}
+
+function updateSettings(code, pid, partialSettings) {
+  const lobby = getLobby(code);
+  if (!lobby) return { ok: false, error: "Lobby non trovata." };
+  if (pid !== lobby.hostPid) return { ok: false, error: "Solo chi ha creato la lobby puo' cambiare le impostazioni." };
+  if (lobby.status !== "lobby") return { ok: false, error: "Non puoi cambiare le impostazioni ad asta iniziata." };
+
+  const next = { ...lobby.settings };
+
+  if (Array.isArray(partialSettings.leagues)) {
+    const leagues = partialSettings.leagues.filter((l) => LEAGUE_LABELS.has(l));
+    if (leagues.length > 0) next.leagues = leagues;
+  }
+  if (Number.isFinite(partialSettings.budget) && partialSettings.budget >= 50 && partialSettings.budget <= 5000) {
+    next.budget = Math.round(partialSettings.budget);
+  }
+  if (Number.isFinite(partialSettings.nominationSeconds) && partialSettings.nominationSeconds >= 10 && partialSettings.nominationSeconds <= 300) {
+    next.nominationSeconds = Math.round(partialSettings.nominationSeconds);
+  }
+  if (typeof partialSettings.order === "string" && ORDER_LABELS.has(partialSettings.order)) {
+    next.order = partialSettings.order;
+  }
+  if (partialSettings.language === "it" || partialSettings.language === "en") {
+    next.language = partialSettings.language;
+  }
+  if (Number.isFinite(partialSettings.minIncrement) && partialSettings.minIncrement >= 1 && partialSettings.minIncrement <= 100) {
+    next.minIncrement = Math.round(partialSettings.minIncrement);
+  }
+  if (typeof partialSettings.enforceRoster === "boolean") {
+    next.enforceRoster = partialSettings.enforceRoster;
+  }
+  if (partialSettings.squadSlots && typeof partialSettings.squadSlots === "object") {
+    const slots = { ...next.squadSlots };
+    for (const role of ROLE_LABELS) {
+      const value = partialSettings.squadSlots[role];
+      if (Number.isFinite(value) && value >= 0 && value <= 20) slots[role] = Math.round(value);
+    }
+    next.squadSlots = slots;
+  }
+
+  lobby.settings = next;
+  // Il budget di partenza vale per tutti finche' l'asta non e' iniziata:
+  // se l'host lo cambia mentre si e' ancora in lobby, si riflette subito
+  // su chi si e' gia' unito (nessuno ha ancora speso nulla).
+  for (const participant of lobby.participants.values()) {
+    participant.budget = next.budget;
+    participant.remainingBudget = next.budget;
+  }
+  return { ok: true, lobby };
+}
+
+function buildQueue(players, settings, ignoreLeagueFilter) {
+  const pool = ignoreLeagueFilter ? players : players.filter((p) => settings.leagues.includes(p.league));
+  const sorted = [...pool];
+  switch (settings.order) {
+    case "expensive_first":
+    case "strong_first":
+      sorted.sort((a, b) => b.price - a.price);
+      break;
+    case "cheap_first":
+    case "weak_first":
+      sorted.sort((a, b) => a.price - b.price);
+      break;
+    case "random":
+    default:
+      for (let i = sorted.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [sorted[i], sorted[j]] = [sorted[j], sorted[i]];
+      }
+  }
+  return sorted;
+}
+
+function startAuction(code, pid, allPlayers) {
+  const lobby = getLobby(code);
+  if (!lobby) return { ok: false, error: "Lobby non trovata." };
+  if (pid !== lobby.hostPid) return { ok: false, error: "Solo chi ha creato la lobby puo' avviare l'asta." };
+  if (lobby.status !== "lobby") return { ok: false, error: "L'asta e' gia' iniziata." };
+  const activeParticipants = [...lobby.participants.values()].filter((p) => p.connected && !p.isSpectator);
+  if (activeParticipants.length < 1) return { ok: false, error: "Serve almeno un partecipante che non sia solo spettatore." };
+
+  lobby.queue = lobby.customPlayers
+    ? buildQueue(lobby.customPlayers, lobby.settings, true)
+    : buildQueue(allPlayers, lobby.settings, false);
+  if (lobby.queue.length === 0) return { ok: false, error: "Nessun giocatore disponibile con questi filtri." };
+  lobby.status = "auction";
+  lobby.soldLog = [];
+  return { ok: true, lobby };
+}
+
+const CSV_ROLE_ALIASES = {
+  P: "P", POR: "P", PORTIERE: "P", GK: "P", G: "P",
+  D: "D", DIF: "D", DIFENSORE: "D", DEF: "D",
+  C: "C", CEN: "C", CENTROCAMPISTA: "C", MID: "C", M: "C",
+  A: "A", ATT: "A", ATTACCANTE: "A", FWD: "A", F: "A",
+};
+
+const MAX_CSV_PLAYERS = 1000;
+
+// Legge un CSV incollato dall'host (nome,squadra,ruolo,quotazione — l'intestazione
+// e' opzionale, viene riconosciuta e saltata da sola) e lo trasforma nella
+// stessa forma dei giocatori integrati, cosi' il resto del motore d'asta
+// (buildQueue, l'ordine di chiamata, ecc.) non deve sapere se i giocatori
+// vengono dal file incorporato o da un listone vero incollato dall'host.
+// Non solleva mai un'eccezione su righe singole malformate: le salta e le
+// segnala, invece di far fallire l'intero import per un errore di battitura
+// in una riga su cento.
+function parseCsvPlayers(csvText) {
+  const lines = (csvText || "").split(/\r?\n/).map((l) => l.trim()).filter((l) => l.length > 0);
+  const errors = [];
+  const players = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const cols = lines[i].split(",").map((c) => c.trim());
+    if (i === 0 && /nome|name/i.test(cols[0] || "")) continue; // intestazione, si salta
+
+    if (cols.length < 4) {
+      errors.push(`Riga ${i + 1}: servono 4 colonne (nome,squadra,ruolo,quotazione), trovate ${cols.length}.`);
+      continue;
+    }
+    const [name, team, roleRaw, priceRaw] = cols;
+    const role = CSV_ROLE_ALIASES[roleRaw.toUpperCase()];
+    const price = Number(priceRaw.replace(",", "."));
+
+    if (!name) { errors.push(`Riga ${i + 1}: nome mancante.`); continue; }
+    if (!role) { errors.push(`Riga ${i + 1}: ruolo "${roleRaw}" non riconosciuto (usa P, D, C o A).`); continue; }
+    if (!Number.isFinite(price) || price <= 0) { errors.push(`Riga ${i + 1}: quotazione "${priceRaw}" non valida.`); continue; }
+    if (players.length >= MAX_CSV_PLAYERS) { errors.push(`Superato il limite di ${MAX_CSV_PLAYERS} giocatori, il resto e' stato ignorato.`); break; }
+
+    players.push({ name, team: team || "-", role, league: "Import", price });
+  }
+
+  return { players, errors };
+}
+
+function importPlayers(code, pid, csvText) {
+  const lobby = getLobby(code);
+  if (!lobby) return { ok: false, error: "Lobby non trovata." };
+  if (pid !== lobby.hostPid) return { ok: false, error: "Solo l'host puo' importare i giocatori." };
+  if (lobby.status !== "lobby") return { ok: false, error: "Non puoi importare giocatori ad asta iniziata." };
+
+  if (!csvText || !csvText.trim()) {
+    lobby.customPlayers = null; // testo vuoto = torna al listone integrato
+    return { ok: true, lobby, players: null, errors: [] };
+  }
+
+  const { players, errors } = parseCsvPlayers(csvText);
+  if (players.length === 0) {
+    return { ok: false, error: "Nessun giocatore valido trovato nel testo incollato.", errors };
+  }
+  lobby.customPlayers = players;
+  return { ok: true, lobby, players, errors };
+}
+
+// Passa al prossimo giocatore in coda e apre le offerte, oppure chiude
+// l'asta se la coda e' finita. Non gestisce da sola il timer vero (setTimeout):
+// chi chiama (server.js) decide quando richiamarla, cosi' questo modulo
+// resta senza effetti collaterali legati al tempo reale, piu' facile da
+// seguire e da testare a parte.
+function advanceQueue(code) {
+  const lobby = getLobby(code);
+  if (!lobby) return { ok: false, error: "Lobby non trovata." };
+
+  if (lobby.queue.length === 0) {
+    lobby.status = "finished";
+    lobby.current = null;
+    return { ok: true, lobby, finished: true };
+  }
+
+  const player = lobby.queue.shift();
+  const windowMs = lobby.settings.nominationSeconds * 1000;
+  lobby.current = {
+    player,
+    highestBid: 0,
+    highestBidderPid: null,
+    deadline: Date.now() + windowMs,
+    // Quanto dura il "tratto" di countdown attualmente in corso: parte
+    // uguale al tempo scelto dall'host, ma ogni proroga anti-snipe (vedi
+    // placeBid) lo riporta alla durata della proroga stessa. Serve al
+    // client SOLO per disegnare la barra del tempo: senza sapere che e'
+    // cambiato il "totale" di riferimento, dopo una proroga la barra
+    // continuerebbe a calcolare la percentuale sul tempo ORIGINALE (es.
+    // 10s), mostrando una barra quasi vuota per i 5 secondi di proroga
+    // invece di un countdown pieno e fresco - il numero dei secondi
+    // sotto sarebbe comunque giusto, ma la barra darebbe l'impressione
+    // sbagliata che la proroga non sia una vera "nuova possibilita'".
+    segmentMs: windowMs,
+  };
+  return { ok: true, lobby, finished: false };
+}
+
+// Se nessuno ha alzato entro il tempo, il giocatore resta invenduto e si
+// passa avanti. Se qualcuno ha offerto, va al miglior offerente e gli
+// scala il budget.
+function resolveCurrentNomination(code) {
+  const lobby = getLobby(code);
+  if (!lobby || !lobby.current) return { ok: false, error: "Nessuna asta in corso per questo giocatore." };
+
+  const { player, highestBid, highestBidderPid } = lobby.current;
+  let result;
+  if (highestBidderPid && lobby.participants.has(highestBidderPid)) {
+    const buyer = lobby.participants.get(highestBidderPid);
+    buyer.remainingBudget -= highestBid;
+    buyer.squad.push({ ...player, price: highestBid });
+    result = { sold: true, player, price: highestBid, buyerName: buyer.name, buyerPid: highestBidderPid };
+  } else {
+    result = { sold: false, player };
+  }
+  lobby.soldLog.unshift(result);
+  lobby.current = null;
+  return { ok: true, lobby, result };
+}
+
+const ANTI_SNIPE_WINDOW_MS = 5000;
+const ANTI_SNIPE_EXTENSION_MS = 5000;
+
+function placeBid(code, pid, amount) {
+  const lobby = getLobby(code);
+  if (!lobby) return { ok: false, error: "Lobby non trovata." };
+  if (lobby.status !== "auction" || !lobby.current) return { ok: false, error: "Nessuna asta in corso in questo momento." };
+  if (lobby.paused) return { ok: false, error: "L'asta e' in pausa." };
+  const bidder = lobby.participants.get(pid);
+  if (!bidder || !bidder.connected) return { ok: false, error: "Non fai parte di questa lobby." };
+  if (bidder.isSpectator) return { ok: false, error: "Sei in modalita' spettatore, non puoi offrire." };
+  if (!Number.isFinite(amount)) return { ok: false, error: "Offerta non valida." };
+  if (pid === lobby.current.highestBidderPid) return { ok: false, error: "Sei gia' tu il miglior offerente." };
+
+  if (lobby.settings.enforceRoster) {
+    const role = lobby.current.player.role;
+    const slot = lobby.settings.squadSlots[role] ?? Infinity;
+    const owned = bidder.squad.filter((p) => p.role === role).length;
+    if (owned >= slot) return { ok: false, error: `Hai gia' completato il ruolo (${role}): ${owned}/${slot}.` };
+  }
+
+  const bid = Math.round(amount);
+  const startingBid = Math.max(1, lobby.settings.minIncrement);
+  const floor = lobby.current.highestBid === 0 ? startingBid : lobby.current.highestBid + lobby.settings.minIncrement;
+  if (bid < floor) return { ok: false, error: `L'offerta minima ora e' ${floor}.` };
+  if (bid > bidder.remainingBudget) return { ok: false, error: "Non hai abbastanza budget rimasto." };
+
+  lobby.current.highestBid = bid;
+  lobby.current.highestBidderPid = pid;
+
+  const msLeft = lobby.current.deadline - Date.now();
+  let extended = false;
+  if (msLeft < ANTI_SNIPE_WINDOW_MS) {
+    lobby.current.deadline = Date.now() + ANTI_SNIPE_EXTENSION_MS;
+    lobby.current.segmentMs = ANTI_SNIPE_EXTENSION_MS;
+    extended = true;
+  }
+
+  return { ok: true, lobby, bidderName: bidder.name, extended };
+}
+
+// Congela il countdown del giocatore in asta (es. serve una pausa bagno,
+// qualcuno deve rispondere al telefono): memorizza quanto tempo mancava,
+// cosi' resumeAuction puo' ripartire esattamente da li' invece che dal
+// tempo pieno. Chi chiama (server.js) deve anche fermare il vero
+// setTimeout, questa funzione aggiorna solo lo stato.
+function pauseAuction(code, pid) {
+  const lobby = getLobby(code);
+  if (!lobby) return { ok: false, error: "Lobby non trovata." };
+  if (pid !== lobby.hostPid) return { ok: false, error: "Solo l'host puo' mettere in pausa l'asta." };
+  if (lobby.status !== "auction" || !lobby.current) return { ok: false, error: "Nessuna asta in corso da mettere in pausa." };
+  if (lobby.paused) return { ok: false, error: "L'asta e' gia' in pausa." };
+
+  lobby.paused = true;
+  lobby.pausedRemainingMs = Math.max(0, lobby.current.deadline - Date.now());
+  return { ok: true, lobby };
+}
+
+function resumeAuction(code, pid) {
+  const lobby = getLobby(code);
+  if (!lobby) return { ok: false, error: "Lobby non trovata." };
+  if (pid !== lobby.hostPid) return { ok: false, error: "Solo l'host puo' riprendere l'asta." };
+  if (!lobby.paused || !lobby.current) return { ok: false, error: "L'asta non e' in pausa." };
+
+  lobby.current.deadline = Date.now() + (lobby.pausedRemainingMs || 0);
+  lobby.paused = false;
+  lobby.pausedRemainingMs = null;
+  return { ok: true, lobby };
+}
+
+// Rimedio per l'errore piu' comune di chi conduce un'asta dal vivo: un
+// clic sbagliato, un'offerta letta male a voce, un nome capito storto.
+// Riporta indietro SOLO l'ultima vendita/non-vendita registrata (rimborsa
+// il budget e toglie il giocatore dalla rosa se era stato venduto) e lo
+// rimette in cima alla coda, cosi' torna a disposizione appena finisce
+// (o subito, se l'asta era gia' finita) la chiamata in corso. Non tocca
+// nulla di precedente: solo l'ultima riga dello storico vendite.
+function undoLastSale(code, pid) {
+  const lobby = getLobby(code);
+  if (!lobby) return { ok: false, error: "Lobby non trovata." };
+  if (pid !== lobby.hostPid) return { ok: false, error: "Solo l'host puo' annullare l'ultima vendita." };
+  if (lobby.status === "lobby") return { ok: false, error: "L'asta non e' ancora iniziata." };
+  const last = lobby.soldLog[0];
+  if (!last) return { ok: false, error: "Non c'e' nessuna vendita da annullare." };
+
+  if (last.sold) {
+    const buyer = lobby.participants.get(last.buyerPid);
+    if (buyer) {
+      buyer.remainingBudget += last.price;
+      const idx = buyer.squad.findIndex((p) => p.name === last.player.name && p.price === last.price);
+      if (idx !== -1) buyer.squad.splice(idx, 1);
+    }
+  }
+
+  lobby.soldLog.shift();
+  lobby.queue.unshift(last.player);
+  const needsAdvance = lobby.status === "finished" || !lobby.current;
+  if (lobby.status === "finished") lobby.status = "auction";
+
+  return { ok: true, lobby, undonePlayer: last.player, needsAdvance };
+}
+
+function participantsSummary(lobby) {
+  return [...lobby.participants.values()].map((p) => ({
+    pid: p.pid,
+    name: p.name,
+    remainingBudget: p.remainingBudget,
+    squadSize: p.squad.length,
+    connected: p.connected,
+    isHost: p.pid === lobby.hostPid,
+    isSpectator: p.isSpectator,
+  }));
+}
+
+function participantsAndSquads(lobby) {
+  return [...lobby.participants.values()].map((p) => ({
+    name: p.name,
+    remainingBudget: p.remainingBudget,
+    spent: p.budget - p.remainingBudget,
+    squad: p.squad,
+    isSpectator: p.isSpectator,
+  }));
+}
+
+function squadCountsByRole(squad) {
+  const counts = { P: 0, D: 0, C: 0, A: 0 };
+  for (const player of squad) {
+    if (counts[player.role] !== undefined) counts[player.role]++;
+  }
+  return counts;
+}
+
+// Vista della lobby sicura da mandare a UN client specifico (pid suo): mai
+// il token altrui, mai il socketId di nessuno.
+function serializeLobby(lobby, forPid) {
+  const you = lobby.participants.get(forPid);
+  return {
+    code: lobby.code,
+    status: lobby.status,
+    settings: lobby.settings,
+    isHost: forPid === lobby.hostPid,
+    participants: participantsSummary(lobby),
+    queueRemaining: lobby.queue.length,
+    paused: lobby.paused,
+    canUndo: lobby.soldLog.length > 0 && lobby.status !== "lobby",
+    hasCustomPlayers: !!lobby.customPlayers,
+    customPlayersCount: lobby.customPlayers ? lobby.customPlayers.length : 0,
+    current: lobby.current
+      ? {
+          player: lobby.current.player,
+          highestBid: lobby.current.highestBid,
+          highestBidderPid: lobby.current.highestBidderPid,
+          highestBidderName: lobby.current.highestBidderPid
+            ? lobby.participants.get(lobby.current.highestBidderPid)?.name
+            : null,
+          deadline: lobby.current.deadline,
+          segmentMs: lobby.current.segmentMs,
+          minNextBid:
+            lobby.current.highestBid === 0
+              ? Math.max(1, lobby.settings.minIncrement)
+              : lobby.current.highestBid + lobby.settings.minIncrement,
+        }
+      : null,
+    soldLog: lobby.soldLog.slice(0, 15),
+    you: you
+      ? {
+          pid: you.pid,
+          token: you.token,
+          remainingBudget: you.remainingBudget,
+          squad: you.squad,
+          isSpectator: you.isSpectator,
+          squadCounts: squadCountsByRole(you.squad),
+        }
+      : null,
+    results: lobby.status === "finished" ? participantsAndSquads(lobby) : null,
+  };
+}
+
+module.exports = {
+  DEFAULT_SETTINGS,
+  createLobby,
+  getLobby,
+  deleteLobby,
+  joinLobby,
+  rejoinLobby,
+  findPidBySocket,
+  markDisconnected,
+  updateSettings,
+  startAuction,
+  advanceQueue,
+  resolveCurrentNomination,
+  placeBid,
+  pauseAuction,
+  resumeAuction,
+  undoLastSale,
+  importPlayers,
+  parseCsvPlayers,
+  serializeLobby,
+};

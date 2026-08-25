@@ -1,0 +1,453 @@
+"use strict";
+
+const SESSION_KEY = "fantacalcio-asta:session";
+const socket = io();
+
+const el = (id) => document.getElementById(id);
+const screens = {
+  landing: el("screen-landing"),
+  lobby: el("screen-lobby"),
+  auction: el("screen-auction"),
+  results: el("screen-results"),
+};
+
+let lastState = null;
+let tickHandle = null;
+let lastSeenBid = null;
+let lastSeenPlayerName = null;
+let lastTickSecond = null;
+let confettiShownForCode = null;
+const ROLE_ORDER = ["P", "D", "C", "A"];
+
+function showScreen(name) {
+  Object.values(screens).forEach((s) => s.classList.remove("active"));
+  screens[name].classList.add("active");
+}
+
+function saveSession(code, pid, token, name) {
+  localStorage.setItem(SESSION_KEY, JSON.stringify({ code, pid, token, name }));
+}
+function clearSession() {
+  localStorage.removeItem(SESSION_KEY);
+}
+function loadSession() {
+  try {
+    return JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+  } catch {
+    return null;
+  }
+}
+
+// ------------------------------------------------------------------ setup
+
+document.querySelectorAll(".lang-btn").forEach((btn) => {
+  btn.addEventListener("click", () => setLang(btn.dataset.lang));
+});
+
+el("btnCreate").addEventListener("click", () => {
+  const hostName = el("createName").value.trim();
+  if (!hostName) return (el("landingError").textContent = t("errNeedName"));
+  socket.emit("lobby:create", { hostName }, (res) => {
+    if (!res.ok) return (el("landingError").textContent = res.error);
+    el("landingError").textContent = "";
+    saveSession(res.state.code, res.state.you.pid, res.state.you.token, hostName);
+    onState(res.state);
+  });
+});
+
+el("btnJoin").addEventListener("click", () => {
+  const code = el("joinCode").value.trim().toUpperCase();
+  const name = el("joinName").value.trim();
+  const isSpectator = el("joinSpectator").checked;
+  if (!name) return (el("landingError").textContent = t("errNeedName"));
+  if (!code) return (el("landingError").textContent = t("errNeedCode"));
+  socket.emit("lobby:join", { code, name, isSpectator }, (res) => {
+    if (!res.ok) return (el("landingError").textContent = res.error);
+    el("landingError").textContent = "";
+    saveSession(res.state.code, res.state.you.pid, res.state.you.token, name);
+    onState(res.state);
+  });
+});
+
+el("btnCopyCode").addEventListener("click", () => {
+  navigator.clipboard?.writeText(lastState?.code || "").then(() => {
+    el("btnCopyCode").textContent = t("copyCodeDone");
+    setTimeout(() => (el("btnCopyCode").textContent = t("copyCode")), 1500);
+  });
+});
+
+document.querySelectorAll(".league-check").forEach((cb) => {
+  cb.addEventListener("change", saveSettingsFromForm);
+});
+["settingBudget", "settingSeconds", "settingIncrement", "settingOrder", "settingLanguage"].forEach((id) => {
+  el(id).addEventListener("change", () => {});
+});
+el("btnSaveSettings").addEventListener("click", saveSettingsFromForm);
+el("settingEnforceRoster").addEventListener("change", () => {
+  el("squadSlotsBlock").classList.toggle("enabled", el("settingEnforceRoster").checked);
+  saveSettingsFromForm();
+});
+["slotP", "slotD", "slotC", "slotA"].forEach((id) => {
+  el(id).addEventListener("change", saveSettingsFromForm);
+});
+
+function saveSettingsFromForm() {
+  const leagues = [...document.querySelectorAll(".league-check:checked")].map((cb) => cb.value);
+  const settings = {
+    leagues: leagues.length ? leagues : ["Serie A"],
+    budget: Number(el("settingBudget").value),
+    nominationSeconds: Number(el("settingSeconds").value),
+    minIncrement: Number(el("settingIncrement").value),
+    order: el("settingOrder").value,
+    language: el("settingLanguage").value,
+    enforceRoster: el("settingEnforceRoster").checked,
+    squadSlots: {
+      P: Number(el("slotP").value),
+      D: Number(el("slotD").value),
+      C: Number(el("slotC").value),
+      A: Number(el("slotA").value),
+    },
+  };
+  socket.emit("lobby:updateSettings", settings, (res) => {
+    if (!res.ok) el("lobbyError").textContent = res.error;
+    else el("lobbyError").textContent = "";
+  });
+}
+
+el("btnStartAuction").addEventListener("click", () => {
+  socket.emit("lobby:start", {}, (res) => {
+    if (!res.ok) el("lobbyError").textContent = res.error;
+  });
+});
+
+el("btnImportCsv").addEventListener("click", () => {
+  const csvText = el("importCsv").value;
+  socket.emit("lobby:importPlayers", { csvText }, (res) => {
+    if (!res.ok) {
+      el("importStatus").textContent = res.error + (res.errors?.length ? " " + res.errors.slice(0, 3).join(" ") : "");
+      el("importStatus").style.color = "#e5484d";
+      return;
+    }
+    el("importStatus").style.color = "";
+    el("importStatus").textContent = `${res.count} ${t("importSuccess")}` + (res.errors?.length ? ` (${res.errors.length} righe scartate)` : "");
+  });
+});
+el("btnClearCsv").addEventListener("click", () => {
+  el("importCsv").value = "";
+  socket.emit("lobby:importPlayers", { csvText: "" }, (res) => {
+    if (res.ok) el("importStatus").textContent = t("importCleared");
+  });
+});
+
+el("btnPause").addEventListener("click", () => socket.emit("auction:pause", {}, (res) => {
+  if (!res.ok) el("auctionError").textContent = res.error;
+}));
+el("btnResume").addEventListener("click", () => socket.emit("auction:resume", {}, (res) => {
+  if (!res.ok) el("auctionError").textContent = res.error;
+}));
+el("btnUndo").addEventListener("click", () => socket.emit("auction:undo", {}, (res) => {
+  if (!res.ok) el("auctionError").textContent = res.error;
+}));
+
+document.querySelectorAll(".bid-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const add = Number(btn.dataset.add);
+    const floor = lastState?.current?.minNextBid ?? 1;
+    placeBid(Math.max(floor, (lastState?.current?.highestBid || 0) + add));
+  });
+});
+el("btnBid").addEventListener("click", () => {
+  const val = Number(el("customBid").value);
+  if (val) placeBid(val);
+});
+
+function placeBid(amount) {
+  socket.emit("auction:bid", { amount }, (res) => {
+    el("auctionError").textContent = res.ok ? "" : res.error;
+  });
+}
+
+// ------------------------------------------------------------------ socket events
+
+socket.on("connect", () => {
+  const session = loadSession();
+  if (session?.code && session?.pid && session?.token) {
+    socket.emit("lobby:rejoin", session, (res) => {
+      if (res.ok) return onState(res.state);
+      clearSession();
+    });
+  }
+});
+
+socket.on("lobby:state", (state) => onState(state));
+
+socket.on("auction:result", (result) => {
+  flashResult(result);
+});
+
+socket.on("auction:finished", () => {
+  // lo stato "finished" arriva comunque via lobby:state subito dopo
+});
+
+socket.on("lobby:closed", ({ reason }) => {
+  clearSession();
+  alert(reason || t("lobbyClosed"));
+  location.reload();
+});
+
+// ------------------------------------------------------------------ rendering
+
+function onState(state) {
+  lastState = state;
+  setLang(state.settings.language);
+  el("langSwitch").hidden = false;
+
+  if (state.status === "lobby") renderLobby(state);
+  else if (state.status === "auction") renderAuction(state);
+  else if (state.status === "finished") renderResults(state);
+}
+
+function renderLobby(state) {
+  showScreen("lobby");
+  el("lobbyCodeDisplay").textContent = state.code;
+
+  el("participantsList").innerHTML = state.participants
+    .map(
+      (p) => `<li><span>${escapeHtml(p.name)}${p.isHost ? ` <span class="tag">${t("host")}</span>` : ""}${p.isSpectator ? ` <span class="tag" style="background:var(--muted)">${t("spectatorTag")}</span>` : ""}</span>
+        <span class="${p.connected ? "" : "offline"}">${p.connected ? "" : t("disconnected")}</span></li>`
+    )
+    .join("");
+
+  el("settingsCard").hidden = !state.isHost;
+  el("settingsReadonly").hidden = state.isHost;
+  el("btnStartAuction").hidden = !state.isHost;
+  el("lobbyHint").hidden = state.isHost;
+  el("importCard").hidden = !state.isHost;
+
+  el("leaguesBlock").hidden = state.hasCustomPlayers;
+
+  if (state.isHost) {
+    document.querySelectorAll(".league-check").forEach((cb) => {
+      cb.checked = state.settings.leagues.includes(cb.value);
+    });
+    el("settingBudget").value = state.settings.budget;
+    el("settingSeconds").value = state.settings.nominationSeconds;
+    el("settingIncrement").value = state.settings.minIncrement;
+    el("settingOrder").value = state.settings.order;
+    el("settingLanguage").value = state.settings.language;
+    el("settingEnforceRoster").checked = state.settings.enforceRoster;
+    el("squadSlotsBlock").classList.toggle("enabled", state.settings.enforceRoster);
+    el("slotP").value = state.settings.squadSlots.P;
+    el("slotD").value = state.settings.squadSlots.D;
+    el("slotC").value = state.settings.squadSlots.C;
+    el("slotA").value = state.settings.squadSlots.A;
+    if (state.hasCustomPlayers && !document.activeElement?.matches("#importCsv")) {
+      el("importStatus").textContent = `${state.customPlayersCount} ${t("importSuccess")} — ${t("customPoolNote")}`;
+    }
+  } else {
+    el("settingsSummary").innerHTML = `
+      <p>${state.hasCustomPlayers ? t("customPoolNote") + ` (${state.customPlayersCount})` : `${t("leagues")}: ${state.settings.leagues.join(", ")}`}</p>
+      <p>${t("budget")}: ${state.settings.budget}</p>
+      <p>${t("nominationSeconds")}: ${state.settings.nominationSeconds}s</p>
+      <p>${t("order")}: ${t("order" + orderKeySuffix(state.settings.order))}</p>
+      ${state.settings.enforceRoster ? `<p>${t("enforceRoster")}: P ${state.settings.squadSlots.P} · D ${state.settings.squadSlots.D} · C ${state.settings.squadSlots.C} · A ${state.settings.squadSlots.A}</p>` : ""}
+    `;
+  }
+}
+
+function orderKeySuffix(order) {
+  return { expensive_first: "Expensive", cheap_first: "Cheap", strong_first: "Strong", weak_first: "Weak", random: "Random" }[order] || "Expensive";
+}
+
+function renderAuction(state) {
+  showScreen("auction");
+  stopTick();
+  confettiShownForCode = null; // se dopo un annulla si torna in asta, i coriandoli devono poter ripartire alla prossima fine vera
+
+  el("auctionParticipants").innerHTML = state.participants
+    .map(
+      (p) => `<li><span>${escapeHtml(p.name)}${p.isHost ? ` <span class="tag">${t("host")}</span>` : ""}</span>
+        <span>${p.isSpectator ? t("spectatorTag") : p.remainingBudget}</span></li>`
+    )
+    .join("");
+
+  el("hostControls").hidden = !state.isHost;
+  if (state.isHost) {
+    el("btnPause").hidden = state.paused;
+    el("btnResume").hidden = !state.paused;
+    el("btnUndo").disabled = !state.canUndo;
+  }
+  el("pausedBanner").hidden = !state.paused;
+
+  const canBid = !state.you?.isSpectator && !state.paused;
+  el("btnBid").disabled = !canBid;
+  document.querySelectorAll(".bid-btn").forEach((btn) => (btn.disabled = !canBid));
+  el("customBid").disabled = !canBid;
+
+  const squadProgress = el("squadProgress");
+  if (state.settings.enforceRoster && state.you && !state.you.isSpectator) {
+    squadProgress.hidden = false;
+    squadProgress.innerHTML = ROLE_ORDER.map((role) => {
+      const owned = state.you.squadCounts[role];
+      const slot = state.settings.squadSlots[role];
+      const full = slot > 0 && owned >= slot;
+      return `<span class="role-pill${full ? " full" : ""}">${t("role" + role)}: ${owned}/${slot}</span>`;
+    }).join("");
+  } else {
+    squadProgress.hidden = true;
+  }
+
+  el("soldLog").innerHTML = state.soldLog
+    .map((entry) =>
+      entry.sold
+        ? `<li>${escapeHtml(entry.player.name)} — <span class="buyer">${escapeHtml(entry.buyerName)}</span> ${t("for")} ${entry.price}</li>`
+        : `<li class="unsold">${escapeHtml(entry.player.name)} — ${t("unsold")}</li>`
+    )
+    .join("");
+
+  el("yourBudget").textContent = state.you?.remainingBudget ?? "-";
+
+  if (!state.current) return;
+  const p = state.current.player;
+  el("playerLeague").textContent = p.league;
+  el("playerName").textContent = p.name;
+  el("playerTeam").textContent = p.team;
+  el("playerRole").textContent = t("role" + p.role);
+  el("playerBasePrice").textContent = p.price;
+
+  if (p.name !== lastSeenPlayerName) {
+    lastSeenPlayerName = p.name;
+    lastTickSecond = null;
+    const card = el("playerCard");
+    card.classList.remove("enter");
+    void card.offsetWidth; // forza il reflow: senza, togliere/rimettere la classe nello stesso tick non ri-fa partire la CSS animation
+    card.classList.add("enter");
+  }
+
+  el("highestBidAmount").textContent = state.current.highestBid;
+  if (state.current.highestBid !== lastSeenBid) {
+    if (lastSeenBid !== null && state.current.highestBid > 0) {
+      Sounds.bid();
+      const amountEl = el("highestBidAmount");
+      amountEl.classList.remove("pulse");
+      void amountEl.offsetWidth;
+      amountEl.classList.add("pulse");
+    }
+    lastSeenBid = state.current.highestBid;
+  }
+  el("highestBidderWrap").style.visibility = state.current.highestBidderName ? "visible" : "hidden";
+  el("highestBidderName").textContent = state.current.highestBidderName || "";
+
+  el("customBid").min = state.current.minNextBid;
+  el("customBid").placeholder = state.current.minNextBid;
+  document.querySelectorAll(".bid-btn").forEach((btn) => {
+    const add = Number(btn.dataset.add);
+    btn.textContent = `+${add}`;
+  });
+
+  el("auctionError").textContent = "";
+  // segmentMs e' la durata del TRATTO di countdown in corso (il tempo
+  // pieno scelto dall'host per la prima chiamata di ogni giocatore, o i 5
+  // secondi di una proroga anti-snipe): usarlo invece del tempo totale
+  // dell'host fa si' che la barra si riempia di nuovo per intero ad ogni
+  // proroga, invece di restare quasi vuota (il countdown numerico sotto
+  // sarebbe comunque giusto in entrambi i casi, ma solo cosi' si VEDE che
+  // ogni rilancio negli ultimi 5 secondi apre davvero una nuova finestra).
+  startTick(state.current.deadline, state.current.segmentMs || state.settings.nominationSeconds * 1000);
+}
+
+function startTick(deadline, totalMs) {
+  const fill = el("timerFill");
+  const secondsEl = el("timerSeconds");
+  function tick() {
+    const msLeft = Math.max(0, deadline - Date.now());
+    const secLeft = Math.ceil(msLeft / 1000);
+    secondsEl.textContent = secLeft;
+    const pct = Math.max(0, Math.min(100, (msLeft / totalMs) * 100));
+    fill.style.width = pct + "%";
+    fill.classList.toggle("warn", secLeft <= 10 && secLeft > 5);
+    fill.classList.toggle("danger", secLeft <= 5);
+    // Un "tic" sonoro per ogni secondo intero negli ultimi 5, non ad ogni
+    // frame (altrimenti sarebbero decine di beep al secondo): confrontare
+    // con l'ultimo secondo gia' segnalato e' quello che lo limita a uno
+    // solo per ogni cambio di secondo.
+    if (secLeft <= 5 && secLeft > 0 && secLeft !== lastTickSecond && !lastState?.paused) {
+      lastTickSecond = secLeft;
+      Sounds.tick();
+    }
+    if (msLeft > 0) tickHandle = requestAnimationFrame(tick);
+  }
+  tick();
+}
+function stopTick() {
+  if (tickHandle) cancelAnimationFrame(tickHandle);
+  tickHandle = null;
+}
+
+function flashResult(result) {
+  Sounds[result.sold ? "sold" : "unsold"]();
+  const toast = el("saleToast");
+  toast.textContent = result.sold
+    ? `${result.player.name}: ${t("sold")} ${result.buyerName} ${t("for")} ${result.price}`
+    : `${result.player.name}: ${t("unsold")}`;
+  toast.className = "sale-toast show " + (result.sold ? "sold" : "unsold");
+  clearTimeout(flashResult._hideTimer);
+  flashResult._hideTimer = setTimeout(() => toast.classList.remove("show"), 3500);
+}
+
+function renderResults(state) {
+  showScreen("results");
+  stopTick();
+  if (confettiShownForCode !== state.code) {
+    confettiShownForCode = state.code;
+    launchConfetti();
+  }
+  el("resultsGrid").innerHTML = (state.results || [])
+    .map((r) => {
+      const byRole = {};
+      for (const player of r.squad) {
+        (byRole[player.role] ||= []).push(player);
+      }
+      const squadHtml = ROLE_ORDER.filter((role) => byRole[role])
+        .map(
+          (role) => `<li style="opacity:.6;font-size:11px;text-transform:uppercase;margin-top:6px">${t("role" + role)}</li>` +
+            byRole[role].map((p) => `<li>${escapeHtml(p.name)} <span class="price">${p.price}</span></li>`).join("")
+        )
+        .join("");
+      return `<div class="result-card">
+        <h4>${escapeHtml(r.name)}</h4>
+        <div class="spent">${t("spent")}: ${r.spent} · ${t("remaining")}: ${r.remainingBudget}</div>
+        <ul>${squadHtml || `<li>${t("nobody")}</li>`}</ul>
+      </div>`;
+    })
+    .join("");
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+const CONFETTI_COLORS = ["#3ddc84", "#f5a524", "#e5484d", "#5b8def", "#e8e9ec"];
+
+// Coriandoli semplici in puro CSS/JS, senza librerie esterne: un pugno di
+// div posizionati in modo assoluto, ognuno con un ritardo/durata/colore
+// casuale, che cadono con la keyframe "confettiFall" (vedi styles.css) e
+// si tolgono da soli dal DOM alla fine della loro animazione (niente nodi
+// che restano in giro per sempre).
+function launchConfetti() {
+  const count = 60;
+  for (let i = 0; i < count; i++) {
+    const piece = document.createElement("div");
+    piece.className = "confetti-piece";
+    piece.style.left = Math.random() * 100 + "vw";
+    piece.style.background = CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)];
+    piece.style.animationDuration = 2.2 + Math.random() * 1.6 + "s";
+    piece.style.animationDelay = Math.random() * 0.6 + "s";
+    piece.style.transform = `rotate(${Math.random() * 360}deg)`;
+    document.body.appendChild(piece);
+    piece.addEventListener("animationend", () => piece.remove());
+  }
+}
+
+applyStaticTranslations();
+showScreen("landing");

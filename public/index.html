@@ -98,8 +98,9 @@
               <label data-t="budget">Budget iniziale (crediti a testa)</label>
               <input id="settingBudget" type="number" min="50" max="5000" step="10" />
 
-              <label data-t="nominationSeconds">Tempo per offrire su ogni giocatore (secondi)</label>
-              <input id="settingSeconds" type="number" min="10" max="300" step="5" />
+              <label data-t="rebidSeconds">Tempo per ribattere dopo un'offerta (secondi)</label>
+              <input id="settingSeconds" type="number" min="3" max="60" step="1" />
+              <p class="hint" data-t="rebidSecondsHint">Nessun limite di tempo per aprire le offerte: il conto alla rovescia parte solo alla prima offerta e riparte pieno ad ogni rilancio.</p>
 
               <label data-t="minIncrement">Rilancio minimo</label>
               <input id="settingIncrement" type="number" min="1" max="100" step="1" />
@@ -177,6 +178,7 @@
       <div class="host-controls" id="hostControls" hidden>
         <button id="btnPause" data-t="pauseBtn">Pausa</button>
         <button id="btnResume" data-t="resumeBtn" hidden>Riprendi</button>
+        <button id="btnSkip" data-t="skipBtn">Salta, nessuno offre</button>
         <button id="btnUndo" data-t="undoBtn">Annulla ultima vendita</button>
       </div>
       <p id="pausedBanner" class="paused-banner" hidden data-t="pausedBanner">⏸ Asta in pausa</p>
@@ -206,8 +208,11 @@
           </div>
 
           <div class="timer-wrap">
-            <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
-            <div class="timer-text"><span id="timerSeconds">--</span>s</div>
+            <p id="timerWaiting" class="timer-waiting" data-t="waitingForOpeningBid" hidden>In attesa della prima offerta — nessun limite di tempo</p>
+            <div id="timerRunning" hidden>
+              <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
+              <div class="timer-text"><span id="timerSeconds">--</span>s <span data-t="toRebid">per ribattere</span></div>
+            </div>
           </div>
 
           <div class="bid-status">

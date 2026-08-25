@@ -72,7 +72,7 @@ async function main() {
     const askNotPaused = await emitAck(guest, "advisor:ask", { question: "chi prendo?" });
     assert(!askNotPaused.ok, "consigliere rifiuta: l'asta non e' nemmeno iniziata/in pausa");
 
-    await emitAck(host, "lobby:updateSettings", { budget: 100, nominationSeconds: 10, minIncrement: 1 });
+    await emitAck(host, "lobby:updateSettings", { budget: 100, rebidSeconds: 5, minIncrement: 1 });
     const startedPromise = waitForState(guest, (s) => s.status === "auction" && s.current);
     await emitAck(host, "lobby:start", {});
     await startedPromise;

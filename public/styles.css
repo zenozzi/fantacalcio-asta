@@ -342,6 +342,19 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shado
 .timer-fill.danger { background: var(--danger); animation: dangerPulse 0.9s ease-in-out infinite; }
 @keyframes dangerPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
 .timer-text { text-align: center; margin-top: 8px; font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--muted); }
+.timer-text span:last-child { font-family: var(--font-body); font-weight: 600; font-size: 12.5px; text-transform: none; color: var(--muted-2); }
+
+.timer-waiting {
+  text-align: center;
+  margin: 0;
+  padding: 10px;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 13.5px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel-3);
+}
 
 @keyframes bidPulse {
   0% { transform: scale(1); }

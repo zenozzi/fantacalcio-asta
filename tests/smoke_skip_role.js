@@ -59,7 +59,7 @@ async function main() {
       csvText: "PlayerA1,T,A,10\nPlayerA2,T,A,10\nPlayerA3,T,A,10",
     });
     await emitAck(host, "lobby:updateSettings", {
-      budget: 100, nominationSeconds: 10, minIncrement: 1, order: "random",
+      budget: 100, rebidSeconds: 5, minIncrement: 1, order: "random",
       enforceRoster: true, squadSlots: { P: 0, D: 0, C: 0, A: 1 },
     });
 

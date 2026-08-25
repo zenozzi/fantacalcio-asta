@@ -140,14 +140,17 @@ function broadcastState(code) {
 }
 
 // Programma la risoluzione del giocatore attualmente in asta al momento
-// giusto. Se nel frattempo una nuova offerta ha spostato la scadenza
-// (anti-snipe, vedi lobbyManager), il timer scatta comunque all'orario
-// vecchio ma si accorge che non e' ancora ora e si riprogramma da solo
-// sulla nuova scadenza, invece di risolvere in anticipo.
+// giusto. Se nel frattempo una nuova offerta ha spostato la scadenza, il
+// timer scatta comunque all'orario vecchio ma si accorge che non e'
+// ancora ora e si riprogramma da solo sulla nuova scadenza, invece di
+// risolvere in anticipo. Se deadline e' null (nessuna offerta ancora
+// arrivata: tempo illimitato per aprire le offerte, vedi lobbyManager),
+// non programma proprio nessun timer - resta cosi' finche' una vera
+// offerta non arriva e richiama questa funzione da capo.
 function scheduleResolution(code) {
   const lobby = lobbyManager.getLobby(code);
-  if (!lobby || !lobby.current) return;
   clearResolutionTimer(code);
+  if (!lobby || !lobby.current || lobby.current.deadline === null) return;
   const msLeft = Math.max(0, lobby.current.deadline - Date.now());
   resolutionTimers.set(
     code,
@@ -155,14 +158,12 @@ function scheduleResolution(code) {
   );
 }
 
-function onResolutionDue(code) {
-  const lobby = lobbyManager.getLobby(code);
-  if (!lobby || !lobby.current) return;
-  if (Date.now() < lobby.current.deadline) {
-    scheduleResolution(code);
-    return;
-  }
-
+// Condivisa tra la risoluzione automatica (timer scaduto) e quella
+// manuale (l'host che forza il passaggio al giocatore successivo, vedi
+// auction:skip): risolve chi porta a casa il giocatore in asta (o lo
+// segna invenduto), lo annuncia, aspetta un attimo perche' si legga
+// l'esito, poi passa avanti nella coda.
+function resolveAndAdvance(code) {
   const { result } = lobbyManager.resolveCurrentNomination(code);
   broadcastState(code);
   io.to(code).emit("auction:result", result);
@@ -181,6 +182,16 @@ function onResolutionDue(code) {
       scheduleResolution(code);
     }, RESULT_PAUSE_MS)
   );
+}
+
+function onResolutionDue(code) {
+  const lobby = lobbyManager.getLobby(code);
+  if (!lobby || !lobby.current) return;
+  if (Date.now() < lobby.current.deadline) {
+    scheduleResolution(code);
+    return;
+  }
+  resolveAndAdvance(code);
 }
 
 io.on("connection", (socket) => {
@@ -273,7 +284,11 @@ io.on("connection", (socket) => {
     if (!result.ok) return ack?.({ ok: false, error: result.error });
     ack?.({ ok: true });
     broadcastState(code);
-    if (result.extended) scheduleResolution(code);
+    // Ogni offerta valida (ri)accende il conto alla rovescia per
+    // "ribattere" (vedi placeBid): va sempre riprogrammato, non solo
+    // quando "estende" qualcosa - non esiste piu' un tempo massimo da
+    // estendere, questo E' l'unico timer.
+    scheduleResolution(code);
   });
 
   socket.on("auction:pause", (_payload, ack) => {
@@ -294,6 +309,19 @@ io.on("connection", (socket) => {
     ack?.({ ok: true });
     broadcastState(code);
     scheduleResolution(code);
+  });
+
+  // Con tempo illimitato per aprire le offerte, un giocatore su cui
+  // nessuno puo'/vuole offrire resterebbe in asta per sempre senza un
+  // modo per forzare il passaggio - questo e' quel modo.
+  socket.on("auction:skip", (_payload, ack) => {
+    const { code, pid } = socket.data;
+    if (!code || !pid) return ack?.({ ok: false, error: "Non sei in nessuna lobby." });
+    const result = lobbyManager.forceResolveCurrent(code, pid);
+    if (!result.ok) return ack?.({ ok: false, error: result.error });
+    ack?.({ ok: true });
+    clearResolutionTimer(code); // se c'era un countdown in corso, l'abbiamo appena risolto a mano
+    resolveAndAdvance(code);
   });
 
   socket.on("auction:undo", (_payload, ack) => {

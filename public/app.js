@@ -131,7 +131,7 @@ function saveSettingsFromForm() {
   const settings = {
     leagues: leagues.length ? leagues : ["Serie A"],
     budget: Number(el("settingBudget").value),
-    nominationSeconds: Number(el("settingSeconds").value),
+    rebidSeconds: Number(el("settingSeconds").value),
     minIncrement: Number(el("settingIncrement").value),
     order: el("settingOrder").value,
     language: el("settingLanguage").value,
@@ -220,6 +220,9 @@ el("btnResume").addEventListener("click", () => socket.emit("auction:resume", {}
 el("btnUndo").addEventListener("click", () => socket.emit("auction:undo", {}, (res) => {
   if (!res.ok) el("auctionError").textContent = res.error;
 }));
+el("btnSkip").addEventListener("click", () => socket.emit("auction:skip", {}, (res) => {
+  if (!res.ok) el("auctionError").textContent = res.error;
+}));
 
 document.querySelectorAll(".bid-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -306,7 +309,7 @@ function renderLobby(state) {
         cb.checked = state.settings.leagues.includes(cb.value);
       });
       el("settingBudget").value = state.settings.budget;
-      el("settingSeconds").value = state.settings.nominationSeconds;
+      el("settingSeconds").value = state.settings.rebidSeconds;
       el("settingIncrement").value = state.settings.minIncrement;
       el("settingOrder").value = state.settings.order;
       el("settingLanguage").value = state.settings.language;
@@ -327,7 +330,7 @@ function renderLobby(state) {
     el("settingsSummary").innerHTML = `
       <p>${state.hasCustomPlayers ? t("customPoolNote") + ` (${state.customPlayersCount})` : `${t("leagues")}: ${state.settings.leagues.join(", ")}`}</p>
       <p>${t("budget")}: ${state.settings.budget}</p>
-      <p>${t("nominationSeconds")}: ${state.settings.nominationSeconds}s</p>
+      <p>${t("rebidSeconds")}: ${state.settings.rebidSeconds}s</p>
       <p>${t("order")}: ${t("order" + orderKeySuffix(state.settings.order))}</p>
       ${state.settings.enforceRoster ? `<p>${t("enforceRoster")}: P ${state.settings.squadSlots.P} · D ${state.settings.squadSlots.D} · C ${state.settings.squadSlots.C} · A ${state.settings.squadSlots.A}</p>` : ""}
     `;
@@ -433,14 +436,22 @@ function renderAuction(state) {
   });
 
   el("auctionError").textContent = "";
-  // segmentMs e' la durata del TRATTO di countdown in corso (il tempo
-  // pieno scelto dall'host per la prima chiamata di ogni giocatore, o i 5
-  // secondi di una proroga anti-snipe): usarlo invece del tempo totale
-  // dell'host fa si' che la barra si riempia di nuovo per intero ad ogni
-  // proroga, invece di restare quasi vuota (il countdown numerico sotto
-  // sarebbe comunque giusto in entrambi i casi, ma solo cosi' si VEDE che
-  // ogni rilancio negli ultimi 5 secondi apre davvero una nuova finestra).
-  startTick(state.current.deadline, state.current.segmentMs || state.settings.nominationSeconds * 1000);
+
+  // deadline e' null finche' nessuno ha ancora offerto su questo
+  // giocatore: tempo illimitato per l'apertura, niente barra/countdown da
+  // mostrare (mostrarne uno fermo a un numero fisso sembrerebbe un bug).
+  // Appena arriva la prima offerta (o qualunque rilancio dopo), deadline
+  // torna a essere un vero istante futuro e la barra riparte piena da
+  // capo ogni volta (segmentMs e' sempre la stessa durata, settings.rebidSeconds).
+  if (state.current.deadline === null) {
+    stopTick();
+    el("timerWaiting").hidden = false;
+    el("timerRunning").hidden = true;
+  } else {
+    el("timerWaiting").hidden = true;
+    el("timerRunning").hidden = false;
+    startTick(state.current.deadline, state.current.segmentMs);
+  }
 }
 
 function startTick(deadline, totalMs) {

@@ -1,10 +1,15 @@
 "use strict";
 
 // Copre le funzionalita' aggiunte dopo la prima versione: rispetto dei
-// ruoli in rosa, spettatori, pausa/ripresa, e annulla ultima vendita.
-// Usa un mini-listone importato via CSV (2 soli giocatori, stesso ruolo)
-// apposta per rendere il test deterministico e veloce da seguire, invece
-// di dipendere dall'ordine del listone integrato da 210 giocatori.
+// ruoli in rosa, spettatori, pausa/ripresa (compreso che la pausa
+// congeli DAVVERO un conto alla rovescia gia' partito, non solo che
+// blocchi nuove offerte), "salta, nessuno offre" (necessario ora che il
+// tempo per aprire le offerte e' illimitato: senza, un giocatore su cui
+// nessuno puo'/vuole offrire bloccherebbe l'asta per sempre), e annulla
+// ultima vendita. Usa un mini-listone importato via CSV (2 soli
+// giocatori, stesso ruolo) apposta per rendere il test deterministico e
+// veloce da seguire, invece di dipendere dall'ordine del listone
+// integrato da 210 giocatori.
 
 const { spawn } = require("child_process");
 const path = require("path");
@@ -67,7 +72,7 @@ async function main() {
 
     const settingsRes = await emitAck(host, "lobby:updateSettings", {
       budget: 100,
-      nominationSeconds: 10,
+      rebidSeconds: 3,
       minIncrement: 1,
       order: "random",
       enforceRoster: true,
@@ -79,40 +84,51 @@ async function main() {
     await emitAck(host, "lobby:start", {});
     const auctionState = await startedPromise;
     assert(auctionState.current.player.name === "PlayerOne" || auctionState.current.player.name === "PlayerTwo", "primo dei 2 giocatori importati e' in asta");
-    assert(auctionState.settings.leagues, "impostazioni presenti nello stato");
+    assert(auctionState.current.deadline === null, "tempo illimitato finche' nessuno offre");
 
     const specBid = await emitAck(spectator, "auction:bid", { amount: 5 });
     assert(!specBid.ok, "uno spettatore non puo' offrire");
 
     const firstPlayerName = auctionState.current.player.name;
-    const resultPromise1 = new Promise((resolve) => guest.once("auction:result", resolve));
     const bid1 = await emitAck(guest, "auction:bid", { amount: 5 });
-    assert(bid1.ok, "l'ospite offre sul primo giocatore");
+    assert(bid1.ok, "l'ospite offre sul primo giocatore, il conto alla rovescia parte");
+
+    // --- la pausa deve congelare DAVVERO un conto alla rovescia gia' in corso ---
+    const pauseRes = await emitAck(host, "auction:pause", {});
+    assert(pauseRes.ok, "l'host mette in pausa subito dopo l'offerta");
+    const pausedState = await waitForState(guest, (s) => s.paused === true);
+    assert(pausedState.paused, "tutti vedono l'asta in pausa");
+
+    await wait(4000); // rebidSeconds=3: se la pausa non congelasse davvero il conto, a questo punto sarebbe gia' risolto
+    const stillPausedOnFirst = await emitAck(host, "auction:pause", {}); // in pausa gia' -> deve fallire
+    assert(!stillPausedOnFirst.ok, "l'asta e' rimasta in pausa");
+    const guestSnapshotDuringPause = pausedState.participants.find((p) => p.name === "Ospite");
+    assert(guestSnapshotDuringPause.remainingBudget === 100, "il budget dell'ospite NON e' ancora stato scalato: il primo giocatore non si e' risolto da solo durante la pausa");
+
+    const resultPromise1 = new Promise((resolve) => guest.once("auction:result", resolve));
+    const resumeRes = await emitAck(host, "auction:resume", {});
+    assert(resumeRes.ok, "l'host riprende l'asta");
     const result1 = await resultPromise1;
-    assert(result1.sold && result1.player.name === firstPlayerName, `primo giocatore (${firstPlayerName}) venduto`);
+    assert(result1.sold && result1.player.name === firstPlayerName, `primo giocatore (${firstPlayerName}) venduto dopo la ripresa`);
 
     const secondNomination = await waitForState(host, (s) => s.current && s.current.player.name !== firstPlayerName, 8000);
     const secondPlayerName = secondNomination.current.player.name;
     assert(secondPlayerName !== firstPlayerName, `secondo giocatore in asta: ${secondPlayerName}`);
+    assert(secondNomination.current.deadline === null, "tempo illimitato anche per il secondo giocatore");
 
     const rosterFullBid = await emitAck(guest, "auction:bid", { amount: 5 });
     assert(!rosterFullBid.ok, "offerta rifiutata: ruolo A gia' pieno (rispetto ruoli attivo)");
 
-    // --- pausa/ripresa ---
-    const pauseRes = await emitAck(host, "auction:pause", {});
-    assert(pauseRes.ok, "l'host mette in pausa");
-    const pausedState = await waitForState(guest, (s) => s.paused === true);
-    assert(pausedState.paused, "tutti vedono l'asta in pausa");
-
-    await wait(11000); // piu' del countdown originale: se la pausa non bloccasse davvero il timer, qui il giocatore sarebbe gia' risolto
-    const stillPaused = await emitAck(host, "auction:pause", {}); // riprovare a mettere in pausa deve fallire (e' gia' in pausa) SENZA che nulla si sia risolto
-    assert(!stillPaused.ok, "l'asta e' rimasta davvero in pausa per 11s, non si e' risolta da sola");
+    // --- nessuno PUO' offrire sul secondo giocatore (ruolo pieno per l'unico
+    // bidder reale): senza "salta", l'asta resterebbe bloccata per sempre ---
+    const skipByGuest = await emitAck(guest, "auction:skip", {});
+    assert(!skipByGuest.ok, "solo l'host puo' forzare il passaggio, non un partecipante qualsiasi");
 
     const resultPromise2 = new Promise((resolve) => guest.once("auction:result", resolve));
-    const resumeRes = await emitAck(host, "auction:resume", {});
-    assert(resumeRes.ok, "l'host riprende l'asta");
+    const skipRes = await emitAck(host, "auction:skip", {});
+    assert(skipRes.ok, "l'host forza il passaggio al giocatore successivo");
     const result2 = await resultPromise2;
-    assert(result2.sold === false && result2.player.name === secondPlayerName, `secondo giocatore (${secondPlayerName}) invenduto (nessuno poteva offrire)`);
+    assert(result2.sold === false && result2.player.name === secondPlayerName, `secondo giocatore (${secondPlayerName}) invenduto dopo lo skip`);
 
     const finishedState = await waitForState(host, (s) => s.status === "finished", 8000);
     assert(finishedState.status === "finished", "asta conclusa (2 giocatori importati, entrambi processati)");

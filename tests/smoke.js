@@ -86,7 +86,7 @@ async function main() {
     const settingsRes = await emitAck(host, "lobby:updateSettings", {
       leagues: ["Serie A"],
       budget: 100,
-      nominationSeconds: 10,
+      rebidSeconds: 5,
       minIncrement: 1,
       order: "expensive_first",
       language: "it",
@@ -102,31 +102,32 @@ async function main() {
     const auctionState = await startPromise;
     assert(auctionState.current.player.name, `primo giocatore in asta: ${auctionState.current.player.name}`);
     assert(auctionState.current.highestBid === 0, "nessuna offerta iniziale");
-
-    // Registrato SUBITO dopo l'offerta, PRIMA di fare qualunque altra cosa:
-    // il timer di 10s del giocatore in asta e' gia' partito da quando e'
-    // stato nominato, quindi ogni passo successivo del test (disconnessione/
-    // riconnessione compresa) mangia tempo utile - se il listener venisse
-    // registrato dopo, rischierebbe di perdere la risoluzione di QUESTO
-    // giocatore e catturare per sbaglio quella del giocatore successivo
-    // (e' esattamente il bug di test trovato alla prima esecuzione).
-    const resultPromise = new Promise((resolve) => guest.once("auction:result", resolve));
+    assert(auctionState.current.deadline === null, "nessun conto alla rovescia finche' non arriva la prima offerta (tempo illimitato)");
 
     const bidRes = await emitAck(guest, "auction:bid", { amount: 5 });
     assert(bidRes.ok, "offerta dell'ospite accettata");
 
     const afterBid = await waitForState(host, (s) => s.current?.highestBid === 5);
     assert(afterBid.current.highestBidderName === "Ospite", "il nome del miglior offerente e' corretto");
-    assert(afterBid.current.segmentMs === 10000, "un'offerta arrivata presto (10s a disposizione) NON scatena l'anti-snipe");
+    assert(afterBid.current.deadline !== null, "la prima offerta accende il conto alla rovescia per ribattere");
+    assert(afterBid.current.segmentMs === 5000, "la finestra per ribattere e' quella impostata (5s)");
 
     const tooLow = await emitAck(host, "auction:bid", { amount: 5 });
     assert(!tooLow.ok, "un'offerta pari alla massima viene rifiutata");
 
     // --- disconnessione e riconnessione dell'host a meta' asta ---
+    // Registrato PRIMA di fare qualunque altra cosa: il conto alla
+    // rovescia per ribattere (5s) e' gia' partito da quando l'ospite ha
+    // offerto, quindi ogni passo successivo del test mangia tempo utile -
+    // se il listener venisse registrato dopo, rischierebbe di perdere la
+    // risoluzione di QUESTO giocatore (bug di test gia' trovato una volta,
+    // vedi il commento identico nella versione precedente di questo file).
+    const resultPromise = new Promise((resolve) => guest.once("auction:result", resolve));
+
     const hostCreateState = createRes.state;
     host.disconnect();
     await wait(300);
-    const disconnectedState = await waitForState(guest, (s) => s.participants.find((p) => p.name === "Host")?.connected === false);
+    await waitForState(guest, (s) => s.participants.find((p) => p.name === "Host")?.connected === false);
     assert(true, "gli altri vedono l'host come disconnesso senza che la lobby sparisca");
 
     const hostReconnect = io(URL, { transports: ["websocket"] });
@@ -139,25 +140,33 @@ async function main() {
     assert(rejoinRes.ok, "l'host si riaggancia con successo con pid+token salvati");
     assert(rejoinRes.state.isHost, "dopo il rejoin risulta ancora host");
 
-    // --- aspetta che il timer scada e il giocatore venga assegnato ---
+    // --- aspetta che il conto alla rovescia scada e il giocatore venga assegnato ---
     const result = await resultPromise;
     assert(result.sold === true, "il primo giocatore viene venduto (c'era un'offerta)");
     assert(result.buyerName === "Ospite", "va all'ospite, che aveva offerto");
 
     const nextNomination = await waitForState(hostReconnect, (s) => s.current && s.current.player.name !== result.player.name, 10000);
     assert(nextNomination.current.player.name, `passato al giocatore successivo: ${nextNomination.current.player.name}`);
+    assert(nextNomination.current.deadline === null, "anche per il secondo giocatore il tempo e' illimitato finche' nessuno offre");
     const guestSummary = nextNomination.participants.find((p) => p.name === "Ospite");
     assert(guestSummary.remainingBudget === 95, "budget dell'ospite scalato correttamente (100 - 5)");
 
-    // --- anti-snipe: un'offerta negli ultimi 5s deve prorogare il countdown ---
-    await wait(6500); // nominationSeconds=10, ora restano ~3.5s: dentro la finestra anti-snipe (5s)
-    const beforeExtend = Date.now();
-    const antiSnipeBidRes = await emitAck(guest, "auction:bid", { amount: 10 });
-    assert(antiSnipeBidRes.ok, "offerta nell'anti-snipe window accettata");
-    const extendedState = await waitForState(hostReconnect, (s) => s.current?.highestBid === 10);
-    const msLeftAfterExtend = extendedState.current.deadline - beforeExtend;
-    assert(msLeftAfterExtend > 4000, `la scadenza e' stata prorogata (restano ${msLeftAfterExtend}ms, non i ~3500ms residui)`);
-    assert(extendedState.current.segmentMs === 5000, "segmentMs torna a 5000 (durata della proroga) dopo l'anti-snipe");
+    // --- ogni rilancio deve riportare il conto alla rovescia a un tempo PIENO, non solo "un po' di piu'" ---
+    // Nota: "host" da qui in poi e' il socket VECCHIO, disconnesso apposta
+    // sopra per testare la riconnessione - va usato "hostReconnect".
+    await emitAck(guest, "auction:bid", { amount: 10 });
+    const afterSecondPlayerBid = await waitForState(hostReconnect, (s) => s.current?.highestBid === 10);
+    const firstDeadline = afterSecondPlayerBid.current.deadline;
+
+    await wait(3000); // restano ~2s su una finestra di 5s
+    const beforeRebid = Date.now();
+    const rebidRes = await emitAck(hostReconnect, "auction:bid", { amount: 15 });
+    assert(rebidRes.ok, "l'host ribatte a 2s dalla scadenza");
+    const afterRebid = await waitForState(guest, (s) => s.current?.highestBid === 15);
+    const msLeftAfterRebid = afterRebid.current.deadline - beforeRebid;
+    assert(msLeftAfterRebid > 4000, `il rilancio riporta il conto a una finestra PIENA (restano ${msLeftAfterRebid}ms, non i ~2000ms residui)`);
+    assert(afterRebid.current.deadline > firstDeadline, "la nuova scadenza e' successiva a quella precedente");
+    assert(afterRebid.current.segmentMs === 5000, "segmentMs resta la durata piena della finestra (5s) ad ogni rilancio");
 
     log("TUTTO OK");
   } catch (e) {

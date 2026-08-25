@@ -17,7 +17,12 @@ const DEFAULT_SQUAD_SLOTS = { P: 3, D: 8, C: 8, A: 6 };
 const DEFAULT_SETTINGS = {
   leagues: ["Serie A"],
   budget: 500,
-  nominationSeconds: 60,
+  // Nessun tempo massimo per aprire le offerte su un giocatore (come
+  // un'asta vera dal vivo: si aspetta finche' qualcuno non parte): il
+  // conto alla rovescia parte SOLO alla prima offerta, e si azzera ad
+  // ogni rilancio - vedi placeBid/advanceQueue piu' sotto. rebidSeconds
+  // e' quella finestra ("tempo per ribattere"), non un tempo totale.
+  rebidSeconds: 5,
   order: "expensive_first", // expensive_first | cheap_first | strong_first | weak_first | random
   language: "it",
   minIncrement: 1,
@@ -165,8 +170,8 @@ function updateSettings(code, pid, partialSettings) {
   if (Number.isFinite(partialSettings.budget) && partialSettings.budget >= 50 && partialSettings.budget <= 5000) {
     next.budget = Math.round(partialSettings.budget);
   }
-  if (Number.isFinite(partialSettings.nominationSeconds) && partialSettings.nominationSeconds >= 10 && partialSettings.nominationSeconds <= 300) {
-    next.nominationSeconds = Math.round(partialSettings.nominationSeconds);
+  if (Number.isFinite(partialSettings.rebidSeconds) && partialSettings.rebidSeconds >= 3 && partialSettings.rebidSeconds <= 60) {
+    next.rebidSeconds = Math.round(partialSettings.rebidSeconds);
   }
   if (typeof partialSettings.order === "string" && ORDER_LABELS.has(partialSettings.order)) {
     next.order = partialSettings.order;
@@ -343,23 +348,19 @@ function advanceQueue(code) {
   }
 
   const player = lobby.queue.shift();
-  const windowMs = lobby.settings.nominationSeconds * 1000;
   lobby.current = {
     player,
     highestBid: 0,
     highestBidderPid: null,
-    deadline: Date.now() + windowMs,
-    // Quanto dura il "tratto" di countdown attualmente in corso: parte
-    // uguale al tempo scelto dall'host, ma ogni proroga anti-snipe (vedi
-    // placeBid) lo riporta alla durata della proroga stessa. Serve al
-    // client SOLO per disegnare la barra del tempo: senza sapere che e'
-    // cambiato il "totale" di riferimento, dopo una proroga la barra
-    // continuerebbe a calcolare la percentuale sul tempo ORIGINALE (es.
-    // 10s), mostrando una barra quasi vuota per i 5 secondi di proroga
-    // invece di un countdown pieno e fresco - il numero dei secondi
-    // sotto sarebbe comunque giusto, ma la barra darebbe l'impressione
-    // sbagliata che la proroga non sia una vera "nuova possibilita'".
-    segmentMs: windowMs,
+    // Nessun conto alla rovescia finche' non arriva la prima offerta:
+    // tempo illimitato per aprire le offerte su questo giocatore, come in
+    // un'asta vera dal vivo. deadline/segmentMs restano null finche'
+    // placeBid non registra la prima offerta (vedi sotto), che e' anche
+    // l'unico posto dove il countdown viene (ri)acceso, sempre alla
+    // stessa durata (settings.rebidSeconds): ogni rilancio, primo o
+    // decimo che sia, riparte da quella stessa finestra piena.
+    deadline: null,
+    segmentMs: null,
   };
   return { ok: true, lobby, finished: false, skipped };
 }
@@ -386,8 +387,22 @@ function resolveCurrentNomination(code) {
   return { ok: true, lobby, result };
 }
 
-const ANTI_SNIPE_WINDOW_MS = 5000;
-const ANTI_SNIPE_EXTENSION_MS = 5000;
+// Con tempo illimitato per aprire le offerte (vedi advanceQueue/placeBid),
+// non c'e' piu' nessun timeout automatico che faccia passare avanti da
+// solo un giocatore su cui nessuno offre (es. tutti hanno gia' completato
+// quel ruolo, o semplicemente nessuno lo vuole): serve un modo per l'host
+// di forzare il passaggio, altrimenti l'asta resterebbe bloccata li' per
+// sempre. Questa funzione fa SOLO da controllo permessi/stato: la vera
+// risoluzione (chi se lo aggiudica, se qualcuno aveva offerto) resta
+// resolveCurrentNomination, richiamata da chi chiama questa (server.js),
+// per non risolvere due volte lo stesso giocatore.
+function forceResolveCurrent(code, pid) {
+  const lobby = getLobby(code);
+  if (!lobby) return { ok: false, error: "Lobby non trovata." };
+  if (pid !== lobby.hostPid) return { ok: false, error: "Solo l'host puo' passare al giocatore successivo." };
+  if (lobby.status !== "auction" || !lobby.current) return { ok: false, error: "Nessuna asta in corso in questo momento." };
+  return { ok: true, lobby };
+}
 
 function placeBid(code, pid, amount) {
   const lobby = getLobby(code);
@@ -416,15 +431,15 @@ function placeBid(code, pid, amount) {
   lobby.current.highestBid = bid;
   lobby.current.highestBidderPid = pid;
 
-  const msLeft = lobby.current.deadline - Date.now();
-  let extended = false;
-  if (msLeft < ANTI_SNIPE_WINDOW_MS) {
-    lobby.current.deadline = Date.now() + ANTI_SNIPE_EXTENSION_MS;
-    lobby.current.segmentMs = ANTI_SNIPE_EXTENSION_MS;
-    extended = true;
-  }
+  // Ogni offerta valida - la prima come la decima - (ri)accende il conto
+  // alla rovescia per "ribattere", sempre alla stessa durata piena: e'
+  // l'unico timer che esiste in questa asta, non un'estensione di un
+  // tempo massimo che non c'e' piu'.
+  const windowMs = lobby.settings.rebidSeconds * 1000;
+  lobby.current.deadline = Date.now() + windowMs;
+  lobby.current.segmentMs = windowMs;
 
-  return { ok: true, lobby, bidderName: bidder.name, extended };
+  return { ok: true, lobby, bidderName: bidder.name };
 }
 
 // Congela il countdown del giocatore in asta (es. serve una pausa bagno,
@@ -440,7 +455,12 @@ function pauseAuction(code, pid) {
   if (lobby.paused) return { ok: false, error: "L'asta e' gia' in pausa." };
 
   lobby.paused = true;
-  lobby.pausedRemainingMs = Math.max(0, lobby.current.deadline - Date.now());
+  // Se non e' ancora arrivata nessuna offerta, deadline e' null: non c'e'
+  // nessun countdown vero da congelare, e non ce ne deve inventare uno -
+  // resumeAuction, vedendo pausedRemainingMs a null, sa di dover
+  // semplicemente lasciare deadline a null (si riprende ad aspettare
+  // un'offerta, esattamente come prima della pausa).
+  lobby.pausedRemainingMs = lobby.current.deadline !== null ? Math.max(0, lobby.current.deadline - Date.now()) : null;
   return { ok: true, lobby };
 }
 
@@ -450,7 +470,7 @@ function resumeAuction(code, pid) {
   if (pid !== lobby.hostPid) return { ok: false, error: "Solo l'host puo' riprendere l'asta." };
   if (!lobby.paused || !lobby.current) return { ok: false, error: "L'asta non e' in pausa." };
 
-  lobby.current.deadline = Date.now() + (lobby.pausedRemainingMs || 0);
+  lobby.current.deadline = lobby.pausedRemainingMs !== null ? Date.now() + lobby.pausedRemainingMs : null;
   lobby.paused = false;
   lobby.pausedRemainingMs = null;
   return { ok: true, lobby };
@@ -636,6 +656,7 @@ module.exports = {
   startAuction,
   advanceQueue,
   resolveCurrentNomination,
+  forceResolveCurrent,
   placeBid,
   pauseAuction,
   resumeAuction,

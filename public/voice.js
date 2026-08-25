@@ -27,7 +27,7 @@ const SPEAKING_THRESHOLD = 12; // livello medio sopra il quale si considera "sta
 let localStream = null;
 let voiceActive = false;
 let muted = false;
-let audioCtx = null;
+let voiceAudioCtx = null;
 let speakingTickHandle = null;
 let lastRoster = [];
 let lastMyPid = null;
@@ -39,12 +39,12 @@ const pendingCandidates = new Map(); // pid -> [candidati arrivati prima del rem
 const analysers = new Map(); // pid ("me" per il proprio microfono) -> { analyser, data }
 
 function ensureAudioCtx() {
-  if (!audioCtx) {
+  if (!voiceAudioCtx) {
     const Ctx = window.AudioContext || window.webkitAudioContext;
-    audioCtx = new Ctx();
+    voiceAudioCtx = new Ctx();
   }
-  if (audioCtx.state === "suspended") audioCtx.resume();
-  return audioCtx;
+  if (voiceAudioCtx.state === "suspended") voiceAudioCtx.resume();
+  return voiceAudioCtx;
 }
 
 function setupSpeakingDetection(key, stream) {

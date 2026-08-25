@@ -154,7 +154,16 @@ repository fosse pubblico.
 npm test
 ```
 
-Fa partire un server di prova sei volte, simula piu' partecipanti con
+Prima di tutto controlla che i file dentro `public/` (caricati tutti nella
+STESSA pagina come script separati) non dichiarino per sbaglio la stessa
+variabile di primo livello in due file diversi — nel browser vero questo
+manda in errore silenzioso il secondo script e rompe tutto quello che
+c'era dentro, senza che `node -c` (che controlla un file alla volta) se ne
+accorga mai. Bug reale gia' capitato una volta (`audioCtx` dichiarato sia
+in `sounds.js` che nel nuovo `voice.js`, che ha rotto tutta la chat vocale
+in silenzio) — questo controllo esiste apposta per non farlo ripetere.
+
+Poi fa partire un server di prova sei volte, simula piu' partecipanti con
 socket.io, e controlla che tutto funzioni davvero (non solo che il codice
 non abbia errori di sintassi): creazione lobby, impostazioni protette da
 password, tempo illimitato per aprire le offerte + conto alla rovescia per

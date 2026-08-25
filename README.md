@@ -75,12 +75,19 @@ piu' viene scalato il budget.
   stata rimandata apposta a un secondo passaggio, per far funzionare bene
   prima la parte dell'asta vera.
 - **Dati dei giocatori**: dataset di esempio (210 giocatori reali di Serie A
-  e di club europei di Champions League, con quotazione approssimativa) dentro
-  `data/players.json` — non e' il listone ufficiale aggiornato di quest'anno,
-  serve per giocare subito. Puoi modificarlo/espanderlo a mano (stesso formato
-  del JSON: `name`, `team`, `role` P/D/C/A, `league`, `price`), oppure — piu'
-  comodo — usare "Il tuo listone" nelle impostazioni della lobby per incollare
-  un elenco vero senza toccare codice.
+  e di club europei di Champions League) dentro `data/players.json`. Ruoli
+  verificati a mano da me, non da uno scraping automatico (vedi sezione
+  dedicata sotto per il perche'). Le quotazioni di 32 giocatori di Serie A
+  sono state aggiornate con prezzi VERI 2026/27 (presi da fantacalcio.it,
+  con lo stesso controllo manuale sul nome); il resto (compresi TUTTI i
+  giocatori di Champions League, che non hanno una quotazione fantacalcio
+  ufficiale in quanto non fanno parte del gioco vero, essendo di squadre
+  non di Serie A) resta una stima ragionevole, non un prezzo reale. Non e'
+  il listone ufficiale completo e aggiornato di quest'anno, serve per
+  giocare subito. Puoi modificarlo/espanderlo a mano (stesso formato del
+  JSON: `name`, `team`, `role` P/D/C/A, `league`, `price`), oppure — piu'
+  comodo — usare "Il tuo listone" nelle impostazioni della lobby per
+  incollare un elenco vero senza toccare codice.
 - **"Piu' forti/meno forti"** come ordine di chiamata usa la stessa
   `price` di "piu'/meno costosi": non c'e' nel dataset un dato di forza
   separato dalla quotazione.
@@ -152,15 +159,22 @@ chiave sbagliata fallisca in modo pulito senza far cadere il server — la
 risposta VERA con una chiave giusta va provata a mano, un test automatico
 non puo' avere una chiave reale).
 
-## Dati reali dei giocatori (limite onesto)
+## Dati reali dei giocatori (come sono stati aggiornati, onestamente)
 
 Ho provato a prendere quotazioni vere e aggiornate da Gazzetta dello
-Sport, ma il sito non e' raggiungibile dai miei strumenti. Ho provato
-un sito equivalente (fantacalcio.it), che HA prezzi veri e aggiornati -
-ma l'estrazione automatica del RUOLO si e' rivelata inaffidabile (es. ho
-ottenuto Meret e De Gea, due portieri veri e noti, classificati come
-attaccanti). Dato che il rispetto dei ruoli e' una funzionalita' vera
-dell'app, non ho voluto rimpiazzare il listone di esempio con dati che
-potrebbero rompere un'asta a meta' senza che nessuno se ne accorga subito.
-Il modo affidabile al 100% resta "Il tuo listone" sopra: vai tu stesso sul
-sito che preferisci, copia l'elenco, incollalo nell'app.
+Sport, ma il sito e' completamente bloccato per i miei strumenti (anche
+la sua homepage, non solo la pagina delle quotazioni). Ho usato un sito
+equivalente (fantacalcio.it), che HA prezzi veri 2026/27 — ma l'estrazione
+automatica del RUOLO si e' rivelata inaffidabile (es. ho ottenuto Meret e
+De Gea, due portieri veri e noti, classificati come attaccanti/
+centrocampisti a seconda della richiesta). Dato che il rispetto dei ruoli
+e' una funzionalita' vera dell'app, NON ho sostituito i ruoli con quelli
+estratti in automatico: sono rimasti quelli che avevo gia' verificato a
+mano quando ho creato il dataset la prima volta. Ho invece aggiornato SOLO
+i prezzi, e solo per i giocatori il cui nome corrispondeva chiaramente a
+uno gia' presente nel dataset (32 su 140 di Serie A) — gli altri restano
+stime ragionevoli, non prezzi ufficiali. E' un compromesso deliberato:
+zero rischio di rompere il rispetto dei ruoli, prezzi reali dove sicuri,
+stime dichiarate dove non lo sono. Il modo affidabile al 100% per un
+listone completo e aggiornato resta comunque "Il tuo listone" sopra: vai
+tu stesso sul sito che preferisci, copia l'elenco, incollalo nell'app.

@@ -1,241 +1,1472 @@
 [
-  {"name": "Yann Sommer", "team": "Inter", "role": "P", "league": "Serie A", "price": 18},
-  {"name": "Alessandro Bastoni", "team": "Inter", "role": "D", "league": "Serie A", "price": 28},
-  {"name": "Federico Dimarco", "team": "Inter", "role": "D", "league": "Serie A", "price": 30},
-  {"name": "Nicolo Barella", "team": "Inter", "role": "C", "league": "Serie A", "price": 34},
-  {"name": "Hakan Calhanoglu", "team": "Inter", "role": "C", "league": "Serie A", "price": 36},
-  {"name": "Lautaro Martinez", "team": "Inter", "role": "A", "league": "Serie A", "price": 58},
-  {"name": "Marcus Thuram", "team": "Inter", "role": "A", "league": "Serie A", "price": 48},
-
-  {"name": "Mike Maignan", "team": "Milan", "role": "P", "league": "Serie A", "price": 20},
-  {"name": "Theo Hernandez", "team": "Milan", "role": "D", "league": "Serie A", "price": 32},
-  {"name": "Fikayo Tomori", "team": "Milan", "role": "D", "league": "Serie A", "price": 16},
-  {"name": "Tijjani Reijnders", "team": "Milan", "role": "C", "league": "Serie A", "price": 26},
-  {"name": "Ruben Loftus-Cheek", "team": "Milan", "role": "C", "league": "Serie A", "price": 14},
-  {"name": "Rafael Leao", "team": "Milan", "role": "A", "league": "Serie A", "price": 46},
-  {"name": "Christian Pulisic", "team": "Milan", "role": "A", "league": "Serie A", "price": 34},
-
-  {"name": "Michele Di Gregorio", "team": "Juventus", "role": "P", "league": "Serie A", "price": 14},
-  {"name": "Gleison Bremer", "team": "Juventus", "role": "D", "league": "Serie A", "price": 24},
-  {"name": "Andrea Cambiaso", "team": "Juventus", "role": "D", "league": "Serie A", "price": 22},
-  {"name": "Manuel Locatelli", "team": "Juventus", "role": "C", "league": "Serie A", "price": 18},
-  {"name": "Teun Koopmeiners", "team": "Juventus", "role": "C", "league": "Serie A", "price": 30},
-  {"name": "Dusan Vlahovic", "team": "Juventus", "role": "A", "league": "Serie A", "price": 40},
-  {"name": "Kenan Yildiz", "team": "Juventus", "role": "A", "league": "Serie A", "price": 28},
-
-  {"name": "Alex Meret", "team": "Napoli", "role": "P", "league": "Serie A", "price": 14},
-  {"name": "Giovanni Di Lorenzo", "team": "Napoli", "role": "D", "league": "Serie A", "price": 20},
-  {"name": "Amir Rrahmani", "team": "Napoli", "role": "D", "league": "Serie A", "price": 14},
-  {"name": "Stanislav Lobotka", "team": "Napoli", "role": "C", "league": "Serie A", "price": 16},
-  {"name": "Scott McTominay", "team": "Napoli", "role": "C", "league": "Serie A", "price": 24},
-  {"name": "Romelu Lukaku", "team": "Napoli", "role": "A", "league": "Serie A", "price": 36},
-  {"name": "Khvicha Kvaratskhelia", "team": "Napoli", "role": "A", "league": "Serie A", "price": 44},
-
-  {"name": "Mile Svilar", "team": "Roma", "role": "P", "league": "Serie A", "price": 12},
-  {"name": "Gianluca Mancini", "team": "Roma", "role": "D", "league": "Serie A", "price": 16},
-  {"name": "Angelino", "team": "Roma", "role": "D", "league": "Serie A", "price": 14},
-  {"name": "Lorenzo Pellegrini", "team": "Roma", "role": "C", "league": "Serie A", "price": 20},
-  {"name": "Bryan Cristante", "team": "Roma", "role": "C", "league": "Serie A", "price": 12},
-  {"name": "Paulo Dybala", "team": "Roma", "role": "A", "league": "Serie A", "price": 32},
-  {"name": "Artem Dovbyk", "team": "Roma", "role": "A", "league": "Serie A", "price": 26},
-
-  {"name": "Ivan Provedel", "team": "Lazio", "role": "P", "league": "Serie A", "price": 12},
-  {"name": "Alessio Romagnoli", "team": "Lazio", "role": "D", "league": "Serie A", "price": 14},
-  {"name": "Adam Marusic", "team": "Lazio", "role": "D", "league": "Serie A", "price": 10},
-  {"name": "Nicolo Rovella", "team": "Lazio", "role": "C", "league": "Serie A", "price": 14},
-  {"name": "Matteo Guendouzi", "team": "Lazio", "role": "C", "league": "Serie A", "price": 16},
-  {"name": "Ciro Immobile", "team": "Lazio", "role": "A", "league": "Serie A", "price": 22},
-  {"name": "Taty Castellanos", "team": "Lazio", "role": "A", "league": "Serie A", "price": 18},
-
-  {"name": "Marco Carnesecchi", "team": "Atalanta", "role": "P", "league": "Serie A", "price": 16},
-  {"name": "Giorgio Scalvini", "team": "Atalanta", "role": "D", "league": "Serie A", "price": 18},
-  {"name": "Berat Djimsiti", "team": "Atalanta", "role": "D", "league": "Serie A", "price": 12},
-  {"name": "Ederson", "team": "Atalanta", "role": "C", "league": "Serie A", "price": 16},
-  {"name": "Marten de Roon", "team": "Atalanta", "role": "C", "league": "Serie A", "price": 10},
-  {"name": "Ademola Lookman", "team": "Atalanta", "role": "A", "league": "Serie A", "price": 34},
-  {"name": "Charles De Ketelaere", "team": "Atalanta", "role": "A", "league": "Serie A", "price": 24},
-
-  {"name": "David De Gea", "team": "Fiorentina", "role": "P", "league": "Serie A", "price": 16},
-  {"name": "Pietro Comuzzo", "team": "Fiorentina", "role": "D", "league": "Serie A", "price": 12},
-  {"name": "Dodo", "team": "Fiorentina", "role": "D", "league": "Serie A", "price": 18},
-  {"name": "Rolando Mandragora", "team": "Fiorentina", "role": "C", "league": "Serie A", "price": 10},
-  {"name": "Danilo Cataldi", "team": "Fiorentina", "role": "C", "league": "Serie A", "price": 8},
-  {"name": "Moise Kean", "team": "Fiorentina", "role": "A", "league": "Serie A", "price": 26},
-  {"name": "Albert Gudmundsson", "team": "Fiorentina", "role": "A", "league": "Serie A", "price": 20},
-
-  {"name": "Lukasz Skorupski", "team": "Bologna", "role": "P", "league": "Serie A", "price": 12},
-  {"name": "Sam Beukema", "team": "Bologna", "role": "D", "league": "Serie A", "price": 14},
-  {"name": "Stefan Posch", "team": "Bologna", "role": "D", "league": "Serie A", "price": 10},
-  {"name": "Remo Freuler", "team": "Bologna", "role": "C", "league": "Serie A", "price": 12},
-  {"name": "Lewis Ferguson", "team": "Bologna", "role": "C", "league": "Serie A", "price": 10},
-  {"name": "Riccardo Orsolini", "team": "Bologna", "role": "A", "league": "Serie A", "price": 22},
-  {"name": "Santiago Castro", "team": "Bologna", "role": "A", "league": "Serie A", "price": 14},
-
-  {"name": "Vanja Milinkovic-Savic", "team": "Torino", "role": "P", "league": "Serie A", "price": 12},
-  {"name": "Saul Coco", "team": "Torino", "role": "D", "league": "Serie A", "price": 10},
-  {"name": "Alessandro Buongiorno", "team": "Torino", "role": "D", "league": "Serie A", "price": 16},
-  {"name": "Samuele Ricci", "team": "Torino", "role": "C", "league": "Serie A", "price": 12},
-  {"name": "Ivan Ilic", "team": "Torino", "role": "C", "league": "Serie A", "price": 10},
-  {"name": "Duvan Zapata", "team": "Torino", "role": "A", "league": "Serie A", "price": 14},
-  {"name": "Che Adams", "team": "Torino", "role": "A", "league": "Serie A", "price": 12},
-
-  {"name": "Razvan Sava", "team": "Udinese", "role": "P", "league": "Serie A", "price": 8},
-  {"name": "Jaka Bijol", "team": "Udinese", "role": "D", "league": "Serie A", "price": 10},
-  {"name": "Nehuen Perez", "team": "Udinese", "role": "D", "league": "Serie A", "price": 8},
-  {"name": "Sandi Lovric", "team": "Udinese", "role": "C", "league": "Serie A", "price": 8},
-  {"name": "Florian Thauvin", "team": "Udinese", "role": "C", "league": "Serie A", "price": 12},
-  {"name": "Lorenzo Lucca", "team": "Udinese", "role": "A", "league": "Serie A", "price": 16},
-  {"name": "Keinan Davis", "team": "Udinese", "role": "A", "league": "Serie A", "price": 8},
-
-  {"name": "Nicola Leali", "team": "Genoa", "role": "P", "league": "Serie A", "price": 8},
-  {"name": "Johan Vasquez", "team": "Genoa", "role": "D", "league": "Serie A", "price": 8},
-  {"name": "Aaron Martin", "team": "Genoa", "role": "D", "league": "Serie A", "price": 6},
-  {"name": "Morten Frendrup", "team": "Genoa", "role": "C", "league": "Serie A", "price": 10},
-  {"name": "Stefano Sabelli", "team": "Genoa", "role": "C", "league": "Serie A", "price": 6},
-  {"name": "Mateo Retegui", "team": "Genoa", "role": "A", "league": "Serie A", "price": 24},
-  {"name": "Andrea Pinamonti", "team": "Genoa", "role": "A", "league": "Serie A", "price": 12},
-
-  {"name": "Simone Scuffet", "team": "Cagliari", "role": "P", "league": "Serie A", "price": 8},
-  {"name": "Yerry Mina", "team": "Cagliari", "role": "D", "league": "Serie A", "price": 8},
-  {"name": "Alessandro Zappa", "team": "Cagliari", "role": "D", "league": "Serie A", "price": 6},
-  {"name": "Nahitan Nandez", "team": "Cagliari", "role": "C", "league": "Serie A", "price": 10},
-  {"name": "Gianluca Gaetano", "team": "Cagliari", "role": "C", "league": "Serie A", "price": 8},
-  {"name": "Roberto Piccoli", "team": "Cagliari", "role": "A", "league": "Serie A", "price": 12},
-  {"name": "Zito Luvumbo", "team": "Cagliari", "role": "A", "league": "Serie A", "price": 10},
-
-  {"name": "Lorenzo Montipo", "team": "Verona", "role": "P", "league": "Serie A", "price": 6},
-  {"name": "Diego Coppola", "team": "Verona", "role": "D", "league": "Serie A", "price": 8},
-  {"name": "Pawel Dawidowicz", "team": "Verona", "role": "D", "league": "Serie A", "price": 6},
-  {"name": "Suat Serdar", "team": "Verona", "role": "C", "league": "Serie A", "price": 6},
-  {"name": "Reda Belahyane", "team": "Verona", "role": "C", "league": "Serie A", "price": 6},
-  {"name": "Casper Tengstedt", "team": "Verona", "role": "A", "league": "Serie A", "price": 10},
-  {"name": "Amin Sarr", "team": "Verona", "role": "A", "league": "Serie A", "price": 8},
-
-  {"name": "Devis Vasquez", "team": "Empoli", "role": "P", "league": "Serie A", "price": 6},
-  {"name": "Sebastiano Luperto", "team": "Empoli", "role": "D", "league": "Serie A", "price": 6},
-  {"name": "Alberto Grassi", "team": "Empoli", "role": "D", "league": "Serie A", "price": 6},
-  {"name": "Liberato Cacace", "team": "Empoli", "role": "C", "league": "Serie A", "price": 6},
-  {"name": "Jacopo Fazzini", "team": "Empoli", "role": "C", "league": "Serie A", "price": 8},
-  {"name": "Emmanuel Gyasi", "team": "Empoli", "role": "A", "league": "Serie A", "price": 8},
-  {"name": "Sebastiano Esposito", "team": "Empoli", "role": "A", "league": "Serie A", "price": 10},
-
-  {"name": "Wladimiro Falcone", "team": "Lecce", "role": "P", "league": "Serie A", "price": 8},
-  {"name": "Federico Baschirotto", "team": "Lecce", "role": "D", "league": "Serie A", "price": 8},
-  {"name": "Marin Pongracic", "team": "Lecce", "role": "D", "league": "Serie A", "price": 6},
-  {"name": "Ylber Ramadani", "team": "Lecce", "role": "C", "league": "Serie A", "price": 6},
-  {"name": "Antonino Gallo", "team": "Lecce", "role": "C", "league": "Serie A", "price": 6},
-  {"name": "Nikola Krstovic", "team": "Lecce", "role": "A", "league": "Serie A", "price": 14},
-  {"name": "Santiago Pierotti", "team": "Lecce", "role": "A", "league": "Serie A", "price": 6},
-
-  {"name": "Stefano Turati", "team": "Monza", "role": "P", "league": "Serie A", "price": 6},
-  {"name": "Armando Izzo", "team": "Monza", "role": "D", "league": "Serie A", "price": 6},
-  {"name": "Pablo Mari", "team": "Monza", "role": "D", "league": "Serie A", "price": 6},
-  {"name": "Warren Bondo", "team": "Monza", "role": "C", "league": "Serie A", "price": 6},
-  {"name": "Andrea Colpani", "team": "Monza", "role": "C", "league": "Serie A", "price": 12},
-  {"name": "Daniel Maldini", "team": "Monza", "role": "A", "league": "Serie A", "price": 10},
-  {"name": "Milan Djuric", "team": "Monza", "role": "A", "league": "Serie A", "price": 8},
-
-  {"name": "Zion Suzuki", "team": "Parma", "role": "P", "league": "Serie A", "price": 6},
-  {"name": "Enrico Delprato", "team": "Parma", "role": "D", "league": "Serie A", "price": 6},
-  {"name": "Botond Balogh", "team": "Parma", "role": "D", "league": "Serie A", "price": 6},
-  {"name": "Adrian Bernabe", "team": "Parma", "role": "C", "league": "Serie A", "price": 8},
-  {"name": "Simon Sohm", "team": "Parma", "role": "C", "league": "Serie A", "price": 6},
-  {"name": "Ange-Yoan Bonny", "team": "Parma", "role": "A", "league": "Serie A", "price": 10},
-  {"name": "Dennis Man", "team": "Parma", "role": "A", "league": "Serie A", "price": 8},
-
-  {"name": "Pep Reina", "team": "Como", "role": "P", "league": "Serie A", "price": 6},
-  {"name": "Alberto Dossena", "team": "Como", "role": "D", "league": "Serie A", "price": 6},
-  {"name": "Marc-Oliver Kempf", "team": "Como", "role": "D", "league": "Serie A", "price": 6},
-  {"name": "Lucas Da Cunha", "team": "Como", "role": "C", "league": "Serie A", "price": 8},
-  {"name": "Nico Paz", "team": "Como", "role": "C", "league": "Serie A", "price": 16},
-  {"name": "Patrick Cutrone", "team": "Como", "role": "A", "league": "Serie A", "price": 8},
-  {"name": "Alberto Moreno", "team": "Como", "role": "A", "league": "Serie A", "price": 6},
-
-  {"name": "Jesse Joronen", "team": "Venezia", "role": "P", "league": "Serie A", "price": 6},
-  {"name": "Idzes Jay", "team": "Venezia", "role": "D", "league": "Serie A", "price": 6},
-  {"name": "Marin Sverko", "team": "Venezia", "role": "D", "league": "Serie A", "price": 6},
-  {"name": "Gary Kondogbia", "team": "Venezia", "role": "C", "league": "Serie A", "price": 6},
-  {"name": "Filip Stankovic", "team": "Venezia", "role": "C", "league": "Serie A", "price": 6},
-  {"name": "Joel Pohjanpalo", "team": "Venezia", "role": "A", "league": "Serie A", "price": 10},
-  {"name": "Gaetano Oristanio", "team": "Venezia", "role": "A", "league": "Serie A", "price": 8},
-
-  {"name": "Thibaut Courtois", "team": "Real Madrid", "role": "P", "league": "Champions League", "price": 24},
-  {"name": "Antonio Rudiger", "team": "Real Madrid", "role": "D", "league": "Champions League", "price": 20},
-  {"name": "Dani Carvajal", "team": "Real Madrid", "role": "D", "league": "Champions League", "price": 18},
-  {"name": "Jude Bellingham", "team": "Real Madrid", "role": "C", "league": "Champions League", "price": 50},
-  {"name": "Federico Valverde", "team": "Real Madrid", "role": "C", "league": "Champions League", "price": 36},
-  {"name": "Kylian Mbappe", "team": "Real Madrid", "role": "A", "league": "Champions League", "price": 60},
-  {"name": "Vinicius Junior", "team": "Real Madrid", "role": "A", "league": "Champions League", "price": 58},
-
-  {"name": "Ederson Moraes", "team": "Manchester City", "role": "P", "league": "Champions League", "price": 20},
-  {"name": "Ruben Dias", "team": "Manchester City", "role": "D", "league": "Champions League", "price": 22},
-  {"name": "Josko Gvardiol", "team": "Manchester City", "role": "D", "league": "Champions League", "price": 24},
-  {"name": "Rodri", "team": "Manchester City", "role": "C", "league": "Champions League", "price": 32},
-  {"name": "Kevin De Bruyne", "team": "Manchester City", "role": "C", "league": "Champions League", "price": 42},
-  {"name": "Erling Haaland", "team": "Manchester City", "role": "A", "league": "Champions League", "price": 60},
-  {"name": "Phil Foden", "team": "Manchester City", "role": "A", "league": "Champions League", "price": 40},
-
-  {"name": "Manuel Neuer", "team": "Bayern Munich", "role": "P", "league": "Champions League", "price": 18},
-  {"name": "Dayot Upamecano", "team": "Bayern Munich", "role": "D", "league": "Champions League", "price": 18},
-  {"name": "Alphonso Davies", "team": "Bayern Munich", "role": "D", "league": "Champions League", "price": 22},
-  {"name": "Joshua Kimmich", "team": "Bayern Munich", "role": "C", "league": "Champions League", "price": 30},
-  {"name": "Jamal Musiala", "team": "Bayern Munich", "role": "C", "league": "Champions League", "price": 44},
-  {"name": "Harry Kane", "team": "Bayern Munich", "role": "A", "league": "Champions League", "price": 56},
-  {"name": "Leroy Sane", "team": "Bayern Munich", "role": "A", "league": "Champions League", "price": 26},
-
-  {"name": "Gianluigi Donnarumma", "team": "Paris Saint-Germain", "role": "P", "league": "Champions League", "price": 22},
-  {"name": "Marquinhos", "team": "Paris Saint-Germain", "role": "D", "league": "Champions League", "price": 18},
-  {"name": "Achraf Hakimi", "team": "Paris Saint-Germain", "role": "D", "league": "Champions League", "price": 24},
-  {"name": "Vitinha", "team": "Paris Saint-Germain", "role": "C", "league": "Champions League", "price": 22},
-  {"name": "Warren Zaire-Emery", "team": "Paris Saint-Germain", "role": "C", "league": "Champions League", "price": 20},
-  {"name": "Ousmane Dembele", "team": "Paris Saint-Germain", "role": "A", "league": "Champions League", "price": 32},
-  {"name": "Bradley Barcola", "team": "Paris Saint-Germain", "role": "A", "league": "Champions League", "price": 24},
-
-  {"name": "Alisson Becker", "team": "Liverpool", "role": "P", "league": "Champions League", "price": 20},
-  {"name": "Virgil van Dijk", "team": "Liverpool", "role": "D", "league": "Champions League", "price": 24},
-  {"name": "Trent Alexander-Arnold", "team": "Liverpool", "role": "D", "league": "Champions League", "price": 26},
-  {"name": "Alexis Mac Allister", "team": "Liverpool", "role": "C", "league": "Champions League", "price": 24},
-  {"name": "Dominik Szoboszlai", "team": "Liverpool", "role": "C", "league": "Champions League", "price": 22},
-  {"name": "Mohamed Salah", "team": "Liverpool", "role": "A", "league": "Champions League", "price": 56},
-  {"name": "Luis Diaz", "team": "Liverpool", "role": "A", "league": "Champions League", "price": 28},
-
-  {"name": "Marc-Andre ter Stegen", "team": "Barcelona", "role": "P", "league": "Champions League", "price": 18},
-  {"name": "Ronald Araujo", "team": "Barcelona", "role": "D", "league": "Champions League", "price": 18},
-  {"name": "Jules Kounde", "team": "Barcelona", "role": "D", "league": "Champions League", "price": 20},
-  {"name": "Pedri", "team": "Barcelona", "role": "C", "league": "Champions League", "price": 34},
-  {"name": "Frenkie de Jong", "team": "Barcelona", "role": "C", "league": "Champions League", "price": 22},
-  {"name": "Robert Lewandowski", "team": "Barcelona", "role": "A", "league": "Champions League", "price": 42},
-  {"name": "Lamine Yamal", "team": "Barcelona", "role": "A", "league": "Champions League", "price": 46},
-
-  {"name": "Lukas Hradecky", "team": "Bayer Leverkusen", "role": "P", "league": "Champions League", "price": 14},
-  {"name": "Jonathan Tah", "team": "Bayer Leverkusen", "role": "D", "league": "Champions League", "price": 16},
-  {"name": "Piero Hincapie", "team": "Bayer Leverkusen", "role": "D", "league": "Champions League", "price": 14},
-  {"name": "Granit Xhaka", "team": "Bayer Leverkusen", "role": "C", "league": "Champions League", "price": 16},
-  {"name": "Florian Wirtz", "team": "Bayer Leverkusen", "role": "C", "league": "Champions League", "price": 40},
-  {"name": "Victor Boniface", "team": "Bayer Leverkusen", "role": "A", "league": "Champions League", "price": 24},
-  {"name": "Jeremie Frimpong", "team": "Bayer Leverkusen", "role": "A", "league": "Champions League", "price": 18},
-
-  {"name": "David Raya", "team": "Arsenal", "role": "P", "league": "Champions League", "price": 16},
-  {"name": "William Saliba", "team": "Arsenal", "role": "D", "league": "Champions League", "price": 20},
-  {"name": "Ben White", "team": "Arsenal", "role": "D", "league": "Champions League", "price": 14},
-  {"name": "Declan Rice", "team": "Arsenal", "role": "C", "league": "Champions League", "price": 24},
-  {"name": "Martin Odegaard", "team": "Arsenal", "role": "C", "league": "Champions League", "price": 30},
-  {"name": "Bukayo Saka", "team": "Arsenal", "role": "A", "league": "Champions League", "price": 44},
-  {"name": "Gabriel Jesus", "team": "Arsenal", "role": "A", "league": "Champions League", "price": 20},
-
-  {"name": "Andre Onana", "team": "Manchester United", "role": "P", "league": "Champions League", "price": 12},
-  {"name": "Lisandro Martinez", "team": "Manchester United", "role": "D", "league": "Champions League", "price": 14},
-  {"name": "Noussair Mazraoui", "team": "Manchester United", "role": "D", "league": "Champions League", "price": 10},
-  {"name": "Bruno Fernandes", "team": "Manchester United", "role": "C", "league": "Champions League", "price": 26},
-  {"name": "Kobbie Mainoo", "team": "Manchester United", "role": "C", "league": "Champions League", "price": 16},
-  {"name": "Marcus Rashford", "team": "Manchester United", "role": "A", "league": "Champions League", "price": 22},
-  {"name": "Rasmus Hojlund", "team": "Manchester United", "role": "A", "league": "Champions League", "price": 18},
-
-  {"name": "Mattia Perin", "team": "Chelsea", "role": "P", "league": "Champions League", "price": 12},
-  {"name": "Levi Colwill", "team": "Chelsea", "role": "D", "league": "Champions League", "price": 12},
-  {"name": "Reece James", "team": "Chelsea", "role": "D", "league": "Champions League", "price": 18},
-  {"name": "Moises Caicedo", "team": "Chelsea", "role": "C", "league": "Champions League", "price": 18},
-  {"name": "Enzo Fernandez", "team": "Chelsea", "role": "C", "league": "Champions League", "price": 20},
-  {"name": "Cole Palmer", "team": "Chelsea", "role": "A", "league": "Champions League", "price": 40},
-  {"name": "Nicolas Jackson", "team": "Chelsea", "role": "A", "league": "Champions League", "price": 20}
+  {
+    "name": "Yann Sommer",
+    "team": "Inter",
+    "role": "P",
+    "league": "Serie A",
+    "price": 18
+  },
+  {
+    "name": "Alessandro Bastoni",
+    "team": "Inter",
+    "role": "D",
+    "league": "Serie A",
+    "price": 14
+  },
+  {
+    "name": "Federico Dimarco",
+    "team": "Inter",
+    "role": "D",
+    "league": "Serie A",
+    "price": 31
+  },
+  {
+    "name": "Nicolo Barella",
+    "team": "Inter",
+    "role": "C",
+    "league": "Serie A",
+    "price": 17
+  },
+  {
+    "name": "Hakan Calhanoglu",
+    "team": "Inter",
+    "role": "C",
+    "league": "Serie A",
+    "price": 28
+  },
+  {
+    "name": "Lautaro Martinez",
+    "team": "Inter",
+    "role": "A",
+    "league": "Serie A",
+    "price": 34
+  },
+  {
+    "name": "Marcus Thuram",
+    "team": "Inter",
+    "role": "A",
+    "league": "Serie A",
+    "price": 28
+  },
+  {
+    "name": "Mike Maignan",
+    "team": "Milan",
+    "role": "P",
+    "league": "Serie A",
+    "price": 15
+  },
+  {
+    "name": "Theo Hernandez",
+    "team": "Milan",
+    "role": "D",
+    "league": "Serie A",
+    "price": 32
+  },
+  {
+    "name": "Fikayo Tomori",
+    "team": "Milan",
+    "role": "D",
+    "league": "Serie A",
+    "price": 7
+  },
+  {
+    "name": "Tijjani Reijnders",
+    "team": "Milan",
+    "role": "C",
+    "league": "Serie A",
+    "price": 26
+  },
+  {
+    "name": "Ruben Loftus-Cheek",
+    "team": "Milan",
+    "role": "C",
+    "league": "Serie A",
+    "price": 14
+  },
+  {
+    "name": "Rafael Leao",
+    "team": "Milan",
+    "role": "A",
+    "league": "Serie A",
+    "price": 46
+  },
+  {
+    "name": "Christian Pulisic",
+    "team": "Milan",
+    "role": "A",
+    "league": "Serie A",
+    "price": 24
+  },
+  {
+    "name": "Michele Di Gregorio",
+    "team": "Juventus",
+    "role": "P",
+    "league": "Serie A",
+    "price": 14
+  },
+  {
+    "name": "Gleison Bremer",
+    "team": "Juventus",
+    "role": "D",
+    "league": "Serie A",
+    "price": 16
+  },
+  {
+    "name": "Andrea Cambiaso",
+    "team": "Juventus",
+    "role": "D",
+    "league": "Serie A",
+    "price": 22
+  },
+  {
+    "name": "Manuel Locatelli",
+    "team": "Juventus",
+    "role": "C",
+    "league": "Serie A",
+    "price": 8
+  },
+  {
+    "name": "Teun Koopmeiners",
+    "team": "Juventus",
+    "role": "C",
+    "league": "Serie A",
+    "price": 30
+  },
+  {
+    "name": "Dusan Vlahovic",
+    "team": "Juventus",
+    "role": "A",
+    "league": "Serie A",
+    "price": 40
+  },
+  {
+    "name": "Kenan Yildiz",
+    "team": "Juventus",
+    "role": "A",
+    "league": "Serie A",
+    "price": 28
+  },
+  {
+    "name": "Alex Meret",
+    "team": "Napoli",
+    "role": "P",
+    "league": "Serie A",
+    "price": 11
+  },
+  {
+    "name": "Giovanni Di Lorenzo",
+    "team": "Napoli",
+    "role": "D",
+    "league": "Serie A",
+    "price": 20
+  },
+  {
+    "name": "Amir Rrahmani",
+    "team": "Napoli",
+    "role": "D",
+    "league": "Serie A",
+    "price": 14
+  },
+  {
+    "name": "Stanislav Lobotka",
+    "team": "Napoli",
+    "role": "C",
+    "league": "Serie A",
+    "price": 8
+  },
+  {
+    "name": "Scott McTominay",
+    "team": "Napoli",
+    "role": "C",
+    "league": "Serie A",
+    "price": 28
+  },
+  {
+    "name": "Romelu Lukaku",
+    "team": "Napoli",
+    "role": "A",
+    "league": "Serie A",
+    "price": 10
+  },
+  {
+    "name": "Khvicha Kvaratskhelia",
+    "team": "Napoli",
+    "role": "A",
+    "league": "Serie A",
+    "price": 44
+  },
+  {
+    "name": "Mile Svilar",
+    "team": "Roma",
+    "role": "P",
+    "league": "Serie A",
+    "price": 18
+  },
+  {
+    "name": "Gianluca Mancini",
+    "team": "Roma",
+    "role": "D",
+    "league": "Serie A",
+    "price": 15
+  },
+  {
+    "name": "Angelino",
+    "team": "Roma",
+    "role": "D",
+    "league": "Serie A",
+    "price": 14
+  },
+  {
+    "name": "Lorenzo Pellegrini",
+    "team": "Roma",
+    "role": "C",
+    "league": "Serie A",
+    "price": 20
+  },
+  {
+    "name": "Bryan Cristante",
+    "team": "Roma",
+    "role": "C",
+    "league": "Serie A",
+    "price": 8
+  },
+  {
+    "name": "Paulo Dybala",
+    "team": "Roma",
+    "role": "A",
+    "league": "Serie A",
+    "price": 15
+  },
+  {
+    "name": "Artem Dovbyk",
+    "team": "Roma",
+    "role": "A",
+    "league": "Serie A",
+    "price": 15
+  },
+  {
+    "name": "Ivan Provedel",
+    "team": "Lazio",
+    "role": "P",
+    "league": "Serie A",
+    "price": 12
+  },
+  {
+    "name": "Alessio Romagnoli",
+    "team": "Lazio",
+    "role": "D",
+    "league": "Serie A",
+    "price": 7
+  },
+  {
+    "name": "Adam Marusic",
+    "team": "Lazio",
+    "role": "D",
+    "league": "Serie A",
+    "price": 10
+  },
+  {
+    "name": "Nicolo Rovella",
+    "team": "Lazio",
+    "role": "C",
+    "league": "Serie A",
+    "price": 14
+  },
+  {
+    "name": "Matteo Guendouzi",
+    "team": "Lazio",
+    "role": "C",
+    "league": "Serie A",
+    "price": 16
+  },
+  {
+    "name": "Ciro Immobile",
+    "team": "Lazio",
+    "role": "A",
+    "league": "Serie A",
+    "price": 22
+  },
+  {
+    "name": "Taty Castellanos",
+    "team": "Lazio",
+    "role": "A",
+    "league": "Serie A",
+    "price": 18
+  },
+  {
+    "name": "Marco Carnesecchi",
+    "team": "Atalanta",
+    "role": "P",
+    "league": "Serie A",
+    "price": 16
+  },
+  {
+    "name": "Giorgio Scalvini",
+    "team": "Atalanta",
+    "role": "D",
+    "league": "Serie A",
+    "price": 18
+  },
+  {
+    "name": "Berat Djimsiti",
+    "team": "Atalanta",
+    "role": "D",
+    "league": "Serie A",
+    "price": 7
+  },
+  {
+    "name": "Ederson",
+    "team": "Atalanta",
+    "role": "C",
+    "league": "Serie A",
+    "price": 16
+  },
+  {
+    "name": "Marten de Roon",
+    "team": "Atalanta",
+    "role": "C",
+    "league": "Serie A",
+    "price": 10
+  },
+  {
+    "name": "Ademola Lookman",
+    "team": "Atalanta",
+    "role": "A",
+    "league": "Serie A",
+    "price": 34
+  },
+  {
+    "name": "Charles De Ketelaere",
+    "team": "Atalanta",
+    "role": "A",
+    "league": "Serie A",
+    "price": 24
+  },
+  {
+    "name": "David De Gea",
+    "team": "Fiorentina",
+    "role": "P",
+    "league": "Serie A",
+    "price": 16
+  },
+  {
+    "name": "Pietro Comuzzo",
+    "team": "Fiorentina",
+    "role": "D",
+    "league": "Serie A",
+    "price": 12
+  },
+  {
+    "name": "Dodo",
+    "team": "Fiorentina",
+    "role": "D",
+    "league": "Serie A",
+    "price": 10
+  },
+  {
+    "name": "Rolando Mandragora",
+    "team": "Fiorentina",
+    "role": "C",
+    "league": "Serie A",
+    "price": 10
+  },
+  {
+    "name": "Danilo Cataldi",
+    "team": "Fiorentina",
+    "role": "C",
+    "league": "Serie A",
+    "price": 8
+  },
+  {
+    "name": "Moise Kean",
+    "team": "Fiorentina",
+    "role": "A",
+    "league": "Serie A",
+    "price": 25
+  },
+  {
+    "name": "Albert Gudmundsson",
+    "team": "Fiorentina",
+    "role": "A",
+    "league": "Serie A",
+    "price": 20
+  },
+  {
+    "name": "Lukasz Skorupski",
+    "team": "Bologna",
+    "role": "P",
+    "league": "Serie A",
+    "price": 10
+  },
+  {
+    "name": "Sam Beukema",
+    "team": "Bologna",
+    "role": "D",
+    "league": "Serie A",
+    "price": 14
+  },
+  {
+    "name": "Stefan Posch",
+    "team": "Bologna",
+    "role": "D",
+    "league": "Serie A",
+    "price": 10
+  },
+  {
+    "name": "Remo Freuler",
+    "team": "Bologna",
+    "role": "C",
+    "league": "Serie A",
+    "price": 12
+  },
+  {
+    "name": "Lewis Ferguson",
+    "team": "Bologna",
+    "role": "C",
+    "league": "Serie A",
+    "price": 10
+  },
+  {
+    "name": "Riccardo Orsolini",
+    "team": "Bologna",
+    "role": "A",
+    "league": "Serie A",
+    "price": 25
+  },
+  {
+    "name": "Santiago Castro",
+    "team": "Bologna",
+    "role": "A",
+    "league": "Serie A",
+    "price": 14
+  },
+  {
+    "name": "Vanja Milinkovic-Savic",
+    "team": "Torino",
+    "role": "P",
+    "league": "Serie A",
+    "price": 12
+  },
+  {
+    "name": "Saul Coco",
+    "team": "Torino",
+    "role": "D",
+    "league": "Serie A",
+    "price": 10
+  },
+  {
+    "name": "Alessandro Buongiorno",
+    "team": "Torino",
+    "role": "D",
+    "league": "Serie A",
+    "price": 16
+  },
+  {
+    "name": "Samuele Ricci",
+    "team": "Torino",
+    "role": "C",
+    "league": "Serie A",
+    "price": 12
+  },
+  {
+    "name": "Ivan Ilic",
+    "team": "Torino",
+    "role": "C",
+    "league": "Serie A",
+    "price": 10
+  },
+  {
+    "name": "Duvan Zapata",
+    "team": "Torino",
+    "role": "A",
+    "league": "Serie A",
+    "price": 14
+  },
+  {
+    "name": "Che Adams",
+    "team": "Torino",
+    "role": "A",
+    "league": "Serie A",
+    "price": 12
+  },
+  {
+    "name": "Razvan Sava",
+    "team": "Udinese",
+    "role": "P",
+    "league": "Serie A",
+    "price": 8
+  },
+  {
+    "name": "Jaka Bijol",
+    "team": "Udinese",
+    "role": "D",
+    "league": "Serie A",
+    "price": 10
+  },
+  {
+    "name": "Nehuen Perez",
+    "team": "Udinese",
+    "role": "D",
+    "league": "Serie A",
+    "price": 8
+  },
+  {
+    "name": "Sandi Lovric",
+    "team": "Udinese",
+    "role": "C",
+    "league": "Serie A",
+    "price": 8
+  },
+  {
+    "name": "Florian Thauvin",
+    "team": "Udinese",
+    "role": "C",
+    "league": "Serie A",
+    "price": 12
+  },
+  {
+    "name": "Lorenzo Lucca",
+    "team": "Udinese",
+    "role": "A",
+    "league": "Serie A",
+    "price": 16
+  },
+  {
+    "name": "Keinan Davis",
+    "team": "Udinese",
+    "role": "A",
+    "league": "Serie A",
+    "price": 19
+  },
+  {
+    "name": "Nicola Leali",
+    "team": "Genoa",
+    "role": "P",
+    "league": "Serie A",
+    "price": 8
+  },
+  {
+    "name": "Johan Vasquez",
+    "team": "Genoa",
+    "role": "D",
+    "league": "Serie A",
+    "price": 8
+  },
+  {
+    "name": "Aaron Martin",
+    "team": "Genoa",
+    "role": "D",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Morten Frendrup",
+    "team": "Genoa",
+    "role": "C",
+    "league": "Serie A",
+    "price": 10
+  },
+  {
+    "name": "Stefano Sabelli",
+    "team": "Genoa",
+    "role": "C",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Mateo Retegui",
+    "team": "Genoa",
+    "role": "A",
+    "league": "Serie A",
+    "price": 24
+  },
+  {
+    "name": "Andrea Pinamonti",
+    "team": "Genoa",
+    "role": "A",
+    "league": "Serie A",
+    "price": 13
+  },
+  {
+    "name": "Simone Scuffet",
+    "team": "Cagliari",
+    "role": "P",
+    "league": "Serie A",
+    "price": 8
+  },
+  {
+    "name": "Yerry Mina",
+    "team": "Cagliari",
+    "role": "D",
+    "league": "Serie A",
+    "price": 8
+  },
+  {
+    "name": "Alessandro Zappa",
+    "team": "Cagliari",
+    "role": "D",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Nahitan Nandez",
+    "team": "Cagliari",
+    "role": "C",
+    "league": "Serie A",
+    "price": 10
+  },
+  {
+    "name": "Gianluca Gaetano",
+    "team": "Cagliari",
+    "role": "C",
+    "league": "Serie A",
+    "price": 8
+  },
+  {
+    "name": "Roberto Piccoli",
+    "team": "Cagliari",
+    "role": "A",
+    "league": "Serie A",
+    "price": 8
+  },
+  {
+    "name": "Zito Luvumbo",
+    "team": "Cagliari",
+    "role": "A",
+    "league": "Serie A",
+    "price": 10
+  },
+  {
+    "name": "Lorenzo Montipo",
+    "team": "Verona",
+    "role": "P",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Diego Coppola",
+    "team": "Verona",
+    "role": "D",
+    "league": "Serie A",
+    "price": 8
+  },
+  {
+    "name": "Pawel Dawidowicz",
+    "team": "Verona",
+    "role": "D",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Suat Serdar",
+    "team": "Verona",
+    "role": "C",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Reda Belahyane",
+    "team": "Verona",
+    "role": "C",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Casper Tengstedt",
+    "team": "Verona",
+    "role": "A",
+    "league": "Serie A",
+    "price": 10
+  },
+  {
+    "name": "Amin Sarr",
+    "team": "Verona",
+    "role": "A",
+    "league": "Serie A",
+    "price": 8
+  },
+  {
+    "name": "Devis Vasquez",
+    "team": "Empoli",
+    "role": "P",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Sebastiano Luperto",
+    "team": "Empoli",
+    "role": "D",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Alberto Grassi",
+    "team": "Empoli",
+    "role": "D",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Liberato Cacace",
+    "team": "Empoli",
+    "role": "C",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Jacopo Fazzini",
+    "team": "Empoli",
+    "role": "C",
+    "league": "Serie A",
+    "price": 8
+  },
+  {
+    "name": "Emmanuel Gyasi",
+    "team": "Empoli",
+    "role": "A",
+    "league": "Serie A",
+    "price": 8
+  },
+  {
+    "name": "Sebastiano Esposito",
+    "team": "Empoli",
+    "role": "A",
+    "league": "Serie A",
+    "price": 10
+  },
+  {
+    "name": "Wladimiro Falcone",
+    "team": "Lecce",
+    "role": "P",
+    "league": "Serie A",
+    "price": 9
+  },
+  {
+    "name": "Federico Baschirotto",
+    "team": "Lecce",
+    "role": "D",
+    "league": "Serie A",
+    "price": 8
+  },
+  {
+    "name": "Marin Pongracic",
+    "team": "Lecce",
+    "role": "D",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Ylber Ramadani",
+    "team": "Lecce",
+    "role": "C",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Antonino Gallo",
+    "team": "Lecce",
+    "role": "C",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Nikola Krstovic",
+    "team": "Lecce",
+    "role": "A",
+    "league": "Serie A",
+    "price": 19
+  },
+  {
+    "name": "Santiago Pierotti",
+    "team": "Lecce",
+    "role": "A",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Stefano Turati",
+    "team": "Monza",
+    "role": "P",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Armando Izzo",
+    "team": "Monza",
+    "role": "D",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Pablo Mari",
+    "team": "Monza",
+    "role": "D",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Warren Bondo",
+    "team": "Monza",
+    "role": "C",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Andrea Colpani",
+    "team": "Monza",
+    "role": "C",
+    "league": "Serie A",
+    "price": 12
+  },
+  {
+    "name": "Daniel Maldini",
+    "team": "Monza",
+    "role": "A",
+    "league": "Serie A",
+    "price": 10
+  },
+  {
+    "name": "Milan Djuric",
+    "team": "Monza",
+    "role": "A",
+    "league": "Serie A",
+    "price": 8
+  },
+  {
+    "name": "Zion Suzuki",
+    "team": "Parma",
+    "role": "P",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Enrico Delprato",
+    "team": "Parma",
+    "role": "D",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Botond Balogh",
+    "team": "Parma",
+    "role": "D",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Adrian Bernabe",
+    "team": "Parma",
+    "role": "C",
+    "league": "Serie A",
+    "price": 8
+  },
+  {
+    "name": "Simon Sohm",
+    "team": "Parma",
+    "role": "C",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Ange-Yoan Bonny",
+    "team": "Parma",
+    "role": "A",
+    "league": "Serie A",
+    "price": 10
+  },
+  {
+    "name": "Dennis Man",
+    "team": "Parma",
+    "role": "A",
+    "league": "Serie A",
+    "price": 8
+  },
+  {
+    "name": "Pep Reina",
+    "team": "Como",
+    "role": "P",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Alberto Dossena",
+    "team": "Como",
+    "role": "D",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Marc-Oliver Kempf",
+    "team": "Como",
+    "role": "D",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Lucas Da Cunha",
+    "team": "Como",
+    "role": "C",
+    "league": "Serie A",
+    "price": 8
+  },
+  {
+    "name": "Nico Paz",
+    "team": "Como",
+    "role": "C",
+    "league": "Serie A",
+    "price": 16
+  },
+  {
+    "name": "Patrick Cutrone",
+    "team": "Como",
+    "role": "A",
+    "league": "Serie A",
+    "price": 9
+  },
+  {
+    "name": "Alberto Moreno",
+    "team": "Como",
+    "role": "A",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Jesse Joronen",
+    "team": "Venezia",
+    "role": "P",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Idzes Jay",
+    "team": "Venezia",
+    "role": "D",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Marin Sverko",
+    "team": "Venezia",
+    "role": "D",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Gary Kondogbia",
+    "team": "Venezia",
+    "role": "C",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Filip Stankovic",
+    "team": "Venezia",
+    "role": "C",
+    "league": "Serie A",
+    "price": 6
+  },
+  {
+    "name": "Joel Pohjanpalo",
+    "team": "Venezia",
+    "role": "A",
+    "league": "Serie A",
+    "price": 10
+  },
+  {
+    "name": "Gaetano Oristanio",
+    "team": "Venezia",
+    "role": "A",
+    "league": "Serie A",
+    "price": 8
+  },
+  {
+    "name": "Thibaut Courtois",
+    "team": "Real Madrid",
+    "role": "P",
+    "league": "Champions League",
+    "price": 24
+  },
+  {
+    "name": "Antonio Rudiger",
+    "team": "Real Madrid",
+    "role": "D",
+    "league": "Champions League",
+    "price": 20
+  },
+  {
+    "name": "Dani Carvajal",
+    "team": "Real Madrid",
+    "role": "D",
+    "league": "Champions League",
+    "price": 18
+  },
+  {
+    "name": "Jude Bellingham",
+    "team": "Real Madrid",
+    "role": "C",
+    "league": "Champions League",
+    "price": 50
+  },
+  {
+    "name": "Federico Valverde",
+    "team": "Real Madrid",
+    "role": "C",
+    "league": "Champions League",
+    "price": 36
+  },
+  {
+    "name": "Kylian Mbappe",
+    "team": "Real Madrid",
+    "role": "A",
+    "league": "Champions League",
+    "price": 60
+  },
+  {
+    "name": "Vinicius Junior",
+    "team": "Real Madrid",
+    "role": "A",
+    "league": "Champions League",
+    "price": 58
+  },
+  {
+    "name": "Ederson Moraes",
+    "team": "Manchester City",
+    "role": "P",
+    "league": "Champions League",
+    "price": 20
+  },
+  {
+    "name": "Ruben Dias",
+    "team": "Manchester City",
+    "role": "D",
+    "league": "Champions League",
+    "price": 22
+  },
+  {
+    "name": "Josko Gvardiol",
+    "team": "Manchester City",
+    "role": "D",
+    "league": "Champions League",
+    "price": 24
+  },
+  {
+    "name": "Rodri",
+    "team": "Manchester City",
+    "role": "C",
+    "league": "Champions League",
+    "price": 32
+  },
+  {
+    "name": "Kevin De Bruyne",
+    "team": "Manchester City",
+    "role": "C",
+    "league": "Champions League",
+    "price": 42
+  },
+  {
+    "name": "Erling Haaland",
+    "team": "Manchester City",
+    "role": "A",
+    "league": "Champions League",
+    "price": 60
+  },
+  {
+    "name": "Phil Foden",
+    "team": "Manchester City",
+    "role": "A",
+    "league": "Champions League",
+    "price": 40
+  },
+  {
+    "name": "Manuel Neuer",
+    "team": "Bayern Munich",
+    "role": "P",
+    "league": "Champions League",
+    "price": 18
+  },
+  {
+    "name": "Dayot Upamecano",
+    "team": "Bayern Munich",
+    "role": "D",
+    "league": "Champions League",
+    "price": 18
+  },
+  {
+    "name": "Alphonso Davies",
+    "team": "Bayern Munich",
+    "role": "D",
+    "league": "Champions League",
+    "price": 22
+  },
+  {
+    "name": "Joshua Kimmich",
+    "team": "Bayern Munich",
+    "role": "C",
+    "league": "Champions League",
+    "price": 30
+  },
+  {
+    "name": "Jamal Musiala",
+    "team": "Bayern Munich",
+    "role": "C",
+    "league": "Champions League",
+    "price": 44
+  },
+  {
+    "name": "Harry Kane",
+    "team": "Bayern Munich",
+    "role": "A",
+    "league": "Champions League",
+    "price": 56
+  },
+  {
+    "name": "Leroy Sane",
+    "team": "Bayern Munich",
+    "role": "A",
+    "league": "Champions League",
+    "price": 26
+  },
+  {
+    "name": "Gianluigi Donnarumma",
+    "team": "Paris Saint-Germain",
+    "role": "P",
+    "league": "Champions League",
+    "price": 22
+  },
+  {
+    "name": "Marquinhos",
+    "team": "Paris Saint-Germain",
+    "role": "D",
+    "league": "Champions League",
+    "price": 18
+  },
+  {
+    "name": "Achraf Hakimi",
+    "team": "Paris Saint-Germain",
+    "role": "D",
+    "league": "Champions League",
+    "price": 24
+  },
+  {
+    "name": "Vitinha",
+    "team": "Paris Saint-Germain",
+    "role": "C",
+    "league": "Champions League",
+    "price": 22
+  },
+  {
+    "name": "Warren Zaire-Emery",
+    "team": "Paris Saint-Germain",
+    "role": "C",
+    "league": "Champions League",
+    "price": 20
+  },
+  {
+    "name": "Ousmane Dembele",
+    "team": "Paris Saint-Germain",
+    "role": "A",
+    "league": "Champions League",
+    "price": 32
+  },
+  {
+    "name": "Bradley Barcola",
+    "team": "Paris Saint-Germain",
+    "role": "A",
+    "league": "Champions League",
+    "price": 24
+  },
+  {
+    "name": "Alisson Becker",
+    "team": "Liverpool",
+    "role": "P",
+    "league": "Champions League",
+    "price": 20
+  },
+  {
+    "name": "Virgil van Dijk",
+    "team": "Liverpool",
+    "role": "D",
+    "league": "Champions League",
+    "price": 24
+  },
+  {
+    "name": "Trent Alexander-Arnold",
+    "team": "Liverpool",
+    "role": "D",
+    "league": "Champions League",
+    "price": 26
+  },
+  {
+    "name": "Alexis Mac Allister",
+    "team": "Liverpool",
+    "role": "C",
+    "league": "Champions League",
+    "price": 24
+  },
+  {
+    "name": "Dominik Szoboszlai",
+    "team": "Liverpool",
+    "role": "C",
+    "league": "Champions League",
+    "price": 22
+  },
+  {
+    "name": "Mohamed Salah",
+    "team": "Liverpool",
+    "role": "A",
+    "league": "Champions League",
+    "price": 56
+  },
+  {
+    "name": "Luis Diaz",
+    "team": "Liverpool",
+    "role": "A",
+    "league": "Champions League",
+    "price": 28
+  },
+  {
+    "name": "Marc-Andre ter Stegen",
+    "team": "Barcelona",
+    "role": "P",
+    "league": "Champions League",
+    "price": 18
+  },
+  {
+    "name": "Ronald Araujo",
+    "team": "Barcelona",
+    "role": "D",
+    "league": "Champions League",
+    "price": 18
+  },
+  {
+    "name": "Jules Kounde",
+    "team": "Barcelona",
+    "role": "D",
+    "league": "Champions League",
+    "price": 20
+  },
+  {
+    "name": "Pedri",
+    "team": "Barcelona",
+    "role": "C",
+    "league": "Champions League",
+    "price": 34
+  },
+  {
+    "name": "Frenkie de Jong",
+    "team": "Barcelona",
+    "role": "C",
+    "league": "Champions League",
+    "price": 22
+  },
+  {
+    "name": "Robert Lewandowski",
+    "team": "Barcelona",
+    "role": "A",
+    "league": "Champions League",
+    "price": 42
+  },
+  {
+    "name": "Lamine Yamal",
+    "team": "Barcelona",
+    "role": "A",
+    "league": "Champions League",
+    "price": 46
+  },
+  {
+    "name": "Lukas Hradecky",
+    "team": "Bayer Leverkusen",
+    "role": "P",
+    "league": "Champions League",
+    "price": 14
+  },
+  {
+    "name": "Jonathan Tah",
+    "team": "Bayer Leverkusen",
+    "role": "D",
+    "league": "Champions League",
+    "price": 16
+  },
+  {
+    "name": "Piero Hincapie",
+    "team": "Bayer Leverkusen",
+    "role": "D",
+    "league": "Champions League",
+    "price": 14
+  },
+  {
+    "name": "Granit Xhaka",
+    "team": "Bayer Leverkusen",
+    "role": "C",
+    "league": "Champions League",
+    "price": 16
+  },
+  {
+    "name": "Florian Wirtz",
+    "team": "Bayer Leverkusen",
+    "role": "C",
+    "league": "Champions League",
+    "price": 40
+  },
+  {
+    "name": "Victor Boniface",
+    "team": "Bayer Leverkusen",
+    "role": "A",
+    "league": "Champions League",
+    "price": 24
+  },
+  {
+    "name": "Jeremie Frimpong",
+    "team": "Bayer Leverkusen",
+    "role": "A",
+    "league": "Champions League",
+    "price": 18
+  },
+  {
+    "name": "David Raya",
+    "team": "Arsenal",
+    "role": "P",
+    "league": "Champions League",
+    "price": 16
+  },
+  {
+    "name": "William Saliba",
+    "team": "Arsenal",
+    "role": "D",
+    "league": "Champions League",
+    "price": 20
+  },
+  {
+    "name": "Ben White",
+    "team": "Arsenal",
+    "role": "D",
+    "league": "Champions League",
+    "price": 14
+  },
+  {
+    "name": "Declan Rice",
+    "team": "Arsenal",
+    "role": "C",
+    "league": "Champions League",
+    "price": 24
+  },
+  {
+    "name": "Martin Odegaard",
+    "team": "Arsenal",
+    "role": "C",
+    "league": "Champions League",
+    "price": 30
+  },
+  {
+    "name": "Bukayo Saka",
+    "team": "Arsenal",
+    "role": "A",
+    "league": "Champions League",
+    "price": 44
+  },
+  {
+    "name": "Gabriel Jesus",
+    "team": "Arsenal",
+    "role": "A",
+    "league": "Champions League",
+    "price": 20
+  },
+  {
+    "name": "Andre Onana",
+    "team": "Manchester United",
+    "role": "P",
+    "league": "Champions League",
+    "price": 12
+  },
+  {
+    "name": "Lisandro Martinez",
+    "team": "Manchester United",
+    "role": "D",
+    "league": "Champions League",
+    "price": 14
+  },
+  {
+    "name": "Noussair Mazraoui",
+    "team": "Manchester United",
+    "role": "D",
+    "league": "Champions League",
+    "price": 10
+  },
+  {
+    "name": "Bruno Fernandes",
+    "team": "Manchester United",
+    "role": "C",
+    "league": "Champions League",
+    "price": 26
+  },
+  {
+    "name": "Kobbie Mainoo",
+    "team": "Manchester United",
+    "role": "C",
+    "league": "Champions League",
+    "price": 16
+  },
+  {
+    "name": "Marcus Rashford",
+    "team": "Manchester United",
+    "role": "A",
+    "league": "Champions League",
+    "price": 22
+  },
+  {
+    "name": "Rasmus Hojlund",
+    "team": "Manchester United",
+    "role": "A",
+    "league": "Champions League",
+    "price": 18
+  },
+  {
+    "name": "Mattia Perin",
+    "team": "Chelsea",
+    "role": "P",
+    "league": "Champions League",
+    "price": 12
+  },
+  {
+    "name": "Levi Colwill",
+    "team": "Chelsea",
+    "role": "D",
+    "league": "Champions League",
+    "price": 12
+  },
+  {
+    "name": "Reece James",
+    "team": "Chelsea",
+    "role": "D",
+    "league": "Champions League",
+    "price": 18
+  },
+  {
+    "name": "Moises Caicedo",
+    "team": "Chelsea",
+    "role": "C",
+    "league": "Champions League",
+    "price": 18
+  },
+  {
+    "name": "Enzo Fernandez",
+    "team": "Chelsea",
+    "role": "C",
+    "league": "Champions League",
+    "price": 20
+  },
+  {
+    "name": "Cole Palmer",
+    "team": "Chelsea",
+    "role": "A",
+    "league": "Champions League",
+    "price": 40
+  },
+  {
+    "name": "Nicolas Jackson",
+    "team": "Chelsea",
+    "role": "A",
+    "league": "Champions League",
+    "price": 20
+  }
 ]

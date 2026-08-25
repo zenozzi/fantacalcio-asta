@@ -37,17 +37,54 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background:
-    radial-gradient(1100px 520px at 12% -8%, color-mix(in srgb, var(--bg-glow-1) 55%, transparent), transparent 60%),
-    radial-gradient(900px 480px at 100% 0%, color-mix(in srgb, var(--bg-glow-2) 45%, transparent), transparent 55%),
-    var(--bg);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(1100px 520px, color-mix(in srgb, var(--bg-glow-1) 55%, transparent), transparent 60%),
+    radial-gradient(900px 480px, color-mix(in srgb, var(--bg-glow-2) 45%, transparent), transparent 55%);
+  background-repeat: no-repeat, no-repeat;
+  background-position: 12% -8%, 100% 0%;
+  /* Le due macchie di luce si spostano piano piano, avanti e indietro
+     all'infinito: da ferme sembravano uno sfondo statico, con questo
+     minimo movimento l'occhio percepisce che la pagina "respira" senza
+     che sia mai una distrazione (50s per un ciclo intero, impercettibile
+     istante per istante). */
+  animation: bgDrift 55s ease-in-out infinite alternate;
   color: var(--text);
   font-family: var(--font-body);
   font-size: 15px;
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+@keyframes bgDrift {
+  0% { background-position: 12% -8%, 100% 0%; }
+  50% { background-position: 22% 6%, 82% 14%; }
+  100% { background-position: 6% -4%, 96% -8%; }
 }
 
-.app { max-width: 1020px; margin: 0 auto; padding: 0 18px 48px; }
+/* Palloni che attraversano lo sfondo molto lentamente, sfocati e quasi
+   invisibili (opacita' 4-6%): la richiesta era "qualcosa che si muove,
+   tipo un gol", ma restando un'app "professionale" - qui fa da texture
+   ambientale, non da elemento grafico vero e proprio che distragga
+   dall'asta. display:none sotto i 700px: su telefono lo spazio e'
+   prezioso e un elemento puramente decorativo non vale la CPU extra. */
+.bg-balls { position: fixed; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; }
+.bg-ball { position: absolute; opacity: 0.05; filter: blur(0.5px); animation: ballDrift linear infinite; will-change: transform; }
+.bg-ball.b1 { top: 10%; left: -12%; font-size: 110px; animation-duration: 75s; }
+.bg-ball.b2 { top: 58%; left: -18%; font-size: 150px; animation-duration: 98s; animation-delay: -30s; opacity: 0.04; }
+.bg-ball.b3 { top: 32%; left: -10%; font-size: 85px; animation-duration: 60s; animation-delay: -12s; }
+@keyframes ballDrift {
+  from { transform: translate(0, 0) rotate(0deg); }
+  to { transform: translate(130vw, -8vh) rotate(360deg); }
+}
+@media (max-width: 700px) {
+  .bg-balls { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body { animation: none; }
+  .bg-balls { display: none; }
+}
+
+.app { position: relative; z-index: 1; max-width: 1020px; margin: 0 auto; padding: 0 18px 48px; }
 
 /* --- Topbar --- */
 .topbar {
@@ -406,6 +443,82 @@ button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shado
 @keyframes confettiFall {
   to { transform: translateY(105vh) rotate(540deg); opacity: 0.3; }
 }
+
+.lobby-header-actions { display: flex; gap: 10px; align-items: center; }
+
+/* --- Listone (modale, visibile a tutti) --- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 7, 12, 0.72);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 20px;
+}
+.modal {
+  background: linear-gradient(165deg, var(--panel-2), var(--panel));
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-pop);
+  width: min(560px, 100%);
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+}
+.modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.modal-header h2 { margin: 0; }
+.modal-close {
+  background: var(--panel-3);
+  border: 1px solid var(--border);
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+}
+
+.listone-role-filters { display: flex; gap: 6px; margin: 12px 0 4px; }
+.role-filter-btn {
+  flex: 1;
+  background: var(--panel-3);
+  border: 1px solid var(--border);
+  font-family: var(--font-display);
+  padding: 8px;
+}
+.role-filter-btn.active { background: var(--accent); color: #06180f; border-color: transparent; }
+
+.listone-list {
+  overflow-y: auto;
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 4px;
+}
+.listone-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--panel-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+  font-size: 13.5px;
+}
+.listone-row.sold { opacity: 0.55; }
+.listone-row.current { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel-3)); }
+.listone-row .lr-name { flex: 1; font-weight: 600; }
+.listone-row .lr-team { color: var(--muted); font-size: 12px; }
+.listone-row .lr-price { font-family: var(--font-display); color: var(--gold); font-weight: 700; min-width: 30px; text-align: right; }
+.listone-row .lr-status { font-size: 11px; color: var(--muted); text-align: right; min-width: 90px; }
+.listone-row.sold .lr-status { color: var(--accent); }
 
 .bid-status {
   display: flex;

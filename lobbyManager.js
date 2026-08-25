@@ -566,6 +566,46 @@ function hasAdvisor(lobby) {
   return !!lobby.advisorApiKey;
 }
 
+// --- Listone pubblico -----------------------------------------------------
+//
+// Il listone (l'elenco di TUTTI i giocatori con quotazione) e' sempre
+// visibile a chiunque sia nella lobby, spettatori compresi - non e' un
+// dato riservato all'host, a differenza delle impostazioni. Arricchisce
+// ogni giocatore del pool attivo (il listone integrato filtrato per
+// campionato, o quello importato via CSV) con lo stato vero: venduto (a
+// chi, per quanto), in asta ORA, o ancora disponibile - cosi' chi lo
+// consulta vede la stessa cosa che vedrebbe su un vero foglio d'asta
+// cartaceo, aggiornato in tempo reale.
+function buildListone(lobby, allPlayers) {
+  const pool = lobby.customPlayers || allPlayers.filter((p) => lobby.settings.leagues.includes(p.league));
+
+  const soldMap = new Map(); // "nome|squadra" -> { buyerName, price }
+  for (const participant of lobby.participants.values()) {
+    for (const p of participant.squad) {
+      soldMap.set(`${p.name}|${p.team}`, { buyerName: participant.name, price: p.price });
+    }
+  }
+  const currentKey = lobby.current ? `${lobby.current.player.name}|${lobby.current.player.team}` : null;
+
+  return pool.map((p) => {
+    const key = `${p.name}|${p.team}`;
+    const sale = soldMap.get(key);
+    let status = "available";
+    if (sale) status = "sold";
+    else if (key === currentKey) status = "current";
+    return {
+      name: p.name,
+      team: p.team,
+      role: p.role,
+      league: p.league,
+      price: p.price,
+      status,
+      buyerName: sale ? sale.buyerName : null,
+      soldPrice: sale ? sale.price : null,
+    };
+  });
+}
+
 function participantsSummary(lobby) {
   return [...lobby.participants.values()].map((p) => ({
     pid: p.pid,
@@ -665,5 +705,6 @@ module.exports = {
   parseCsvPlayers,
   setAdvisorApiKey,
   buildAdvisorContext,
+  buildListone,
   serializeLobby,
 };

@@ -8,14 +8,20 @@ piu' viene scalato il budget.
 
 ## Cosa c'e' e cosa no (onesto)
 
-- **C'e'**: lobby con codice univoco, impostazioni host (budget, tempo per
-  giocatore, rilancio minimo, ordine di chiamata, lingua IT/EN, Serie A e/o
-  Champions League), asta vera in tempo reale con timer e "anti-snipe" (se
-  arriva un rilancio negli ultimi 5 secondi, il timer si allunga di 5 secondi
-  e la barra torna piena, cosi' non si vince solo per un rilancio dell'ultimo
-  istante — puo' succedere piu' volte di fila), riconnessione automatica se
-  qualcuno perde la connessione a meta' asta (il posto/budget/rosa restano
-  suoi, non vanno persi), risultati finali con rosa di ognuno.
+- **C'e'**: lobby con codice univoco, impostazioni host (budget, rilancio
+  minimo, ordine di chiamata, lingua IT/EN, Serie A e/o Champions League),
+  asta vera in tempo reale, riconnessione automatica se qualcuno perde la
+  connessione a meta' asta (il posto/budget/rosa restano suoi, non vanno
+  persi), risultati finali con rosa di ognuno.
+- **Tempo d'asta come un'asta vera dal vivo**: nessun limite di tempo per
+  aprire le offerte su un giocatore (si aspetta finche' qualcuno non parte,
+  come farebbe un vero banditore) — appena arriva un'offerta parte un
+  conto alla rovescia per "ribattere" (l'host lo imposta, default 5s), che
+  torna SEMPRE a una finestra piena ad ogni nuovo rilancio (non solo un
+  "po' di piu'"), cosi' nessuno vince solo per un'offerta dell'ultimo
+  istante. Se su un giocatore non offre davvero nessuno (es. tutti hanno
+  gia' completato quel ruolo), l'host puo' forzare il passaggio al
+  successivo con "Salta, nessuno offre" invece di restare bloccato.
 - **Rispetto dei ruoli (facoltativo)**: se l'host attiva "Rispetta i ruoli in
   rosa" nelle impostazioni, nessuno puo' offrire su un ruolo che ha gia'
   completato (di default 3 portieri, 8 difensori, 8 centrocampisti, 6
@@ -23,14 +29,24 @@ piu' viene scalato il budget.
 - **Spettatori**: chi entra in lobby puo' scegliere "entra solo per
   guardare" — vede tutto ma non puo' offrire, utile per chi vuole seguire
   l'asta senza parteciparvi.
-- **Controlli host durante l'asta**: pausa/riprendi (congela davvero il
-  countdown, non solo visivamente) e "annulla ultima vendita" (rimedio per
-  un clic sbagliato o un'offerta letta male a voce — rimborsa il budget e
-  rimette il giocatore in coda).
-- **Il tuo listone**: nelle impostazioni della lobby, l'host puo' incollare
-  un elenco proprio (nome,squadra,ruolo,quotazione — una riga per giocatore)
-  al posto del listone di esempio incluso. Utile per usare i prezzi veri
-  dell'anno in corso.
+- **Controlli host durante l'asta**: pausa/riprendi (congela DAVVERO il
+  conto alla rovescia, non solo le nuove offerte — se erano gia' partiti
+  3 secondi su 5 quando l'host mette in pausa, alla ripresa restano
+  esattamente quei secondi, non ripartono da zero ne' scadono nel
+  frattempo), "salta, nessuno offre" (vedi sopra), e "annulla ultima
+  vendita" (rimedio per un clic sbagliato o un'offerta letta male a voce —
+  rimborsa il budget e rimette il giocatore in coda).
+- **Il tuo listone (import)**: nelle impostazioni della lobby, l'host puo'
+  incollare un elenco proprio (nome,squadra,ruolo,quotazione — una riga per
+  giocatore) al posto del listone di esempio incluso. Utile per usare i
+  prezzi veri dell'anno in corso.
+- **Listone (consultazione)**: bottone "📋 Listone" sempre visibile — in
+  lobby e durante l'asta — per TUTTI (spettatori compresi, a differenza
+  delle impostazioni): elenco completo dei giocatori del pool attivo con
+  quotazione, filtrabile per ruolo e cercabile per nome/squadra, che
+  segnala in tempo reale chi e' gia' stato venduto (a chi, per quanto) e
+  chi e' in asta proprio ora — lo stesso a cui serviresti un foglio d'asta
+  vero su carta.
 - **Suoni ed effetti**: un breve suono ad ogni rilancio e alla vendita/al
   giocatore invenduto, un "tic" negli ultimi 5 secondi, coriandoli quando
   l'asta finisce — tutto generato al volo (Web Audio/CSS), nessun file
@@ -120,14 +136,31 @@ repository fosse pubblico.
 npm test
 ```
 
-Fa partire un server di prova quattro volte, simula piu' partecipanti con
+Fa partire un server di prova cinque volte, simula piu' partecipanti con
 socket.io, e controlla che tutto funzioni davvero (non solo che il codice
 non abbia errori di sintassi): creazione lobby, impostazioni protette da
-password, offerte, timer e anti-snipe, vendita del giocatore, riconnessione
-a meta' asta, rispetto dei ruoli (compreso il salto automatico quando un
-ruolo e' pieno per tutti), spettatori, pausa/ripresa, annulla ultima
-vendita, import del listone via CSV, e il consigliere AI (il rifiuto quando
-non e' configurato/l'asta non e' in pausa/chi chiede e' uno spettatore, e
-che una chiamata vera a Groq con una chiave sbagliata fallisca in modo
-pulito senza far cadere il server — la risposta VERA con una chiave giusta
-va provata a mano, un test automatico non puo' avere una chiave reale).
+password, tempo illimitato per aprire le offerte + conto alla rovescia per
+ribattere che torna sempre pieno, "salta, nessuno offre", vendita del
+giocatore, riconnessione a meta' asta, rispetto dei ruoli (compreso il
+salto automatico quando un ruolo e' pieno per tutti), spettatori,
+pausa/ripresa (che congela DAVVERO un conto alla rovescia gia' partito),
+annulla ultima vendita, import del listone via CSV, il listone pubblico
+(consultabile da chiunque, stato venduto/in asta/disponibile aggiornato),
+e il consigliere AI (il rifiuto quando non e' configurato/l'asta non e' in
+pausa/chi chiede e' uno spettatore, e che una chiamata vera a Groq con una
+chiave sbagliata fallisca in modo pulito senza far cadere il server — la
+risposta VERA con una chiave giusta va provata a mano, un test automatico
+non puo' avere una chiave reale).
+
+## Dati reali dei giocatori (limite onesto)
+
+Ho provato a prendere quotazioni vere e aggiornate da Gazzetta dello
+Sport, ma il sito non e' raggiungibile dai miei strumenti. Ho provato
+un sito equivalente (fantacalcio.it), che HA prezzi veri e aggiornati -
+ma l'estrazione automatica del RUOLO si e' rivelata inaffidabile (es. ho
+ottenuto Meret e De Gea, due portieri veri e noti, classificati come
+attaccanti). Dato che il rispetto dei ruoli e' una funzionalita' vera
+dell'app, non ho voluto rimpiazzare il listone di esempio con dati che
+potrebbero rompere un'asta a meta' senza che nessuno se ne accorga subito.
+Il modo affidabile al 100% resta "Il tuo listone" sopra: vai tu stesso sul
+sito che preferisci, copia l'elenco, incollalo nell'app.

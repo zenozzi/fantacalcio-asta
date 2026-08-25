@@ -362,6 +362,17 @@ io.on("connection", (socket) => {
     broadcastState(code);
   });
 
+  // Il listone e' pubblico: chiunque sia nella lobby (spettatori compresi,
+  // a differenza delle impostazioni) puo' chiederlo, in ogni momento -
+  // lobby in attesa, asta in corso, o finita.
+  socket.on("lobby:getListone", (_payload, ack) => {
+    const { code, pid } = socket.data;
+    if (!code || !pid) return ack?.({ ok: false, error: "Non sei in nessuna lobby." });
+    const lobby = lobbyManager.getLobby(code);
+    if (!lobby) return ack?.({ ok: false, error: "Lobby non trovata." });
+    ack?.({ ok: true, players: lobbyManager.buildListone(lobby, ALL_PLAYERS) });
+  });
+
   // Chiunque partecipi (non gli spettatori) puo' chiedere consiglio mentre
   // l'asta e' in pausa, usando la chiave che l'host ha impostato: la
   // risposta va SOLO a chi ha chiesto (ack), non e' trasmessa alla lobby.

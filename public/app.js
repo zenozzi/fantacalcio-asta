@@ -18,6 +18,8 @@ let lastSeenPlayerName = null;
 let lastTickSecond = null;
 let confettiShownForCode = null;
 let settingsUnlocked = false;
+let listoneData = [];
+let listoneRoleFilter = "all";
 const ROLE_ORDER = ["P", "D", "C", "A"];
 const ROLE_COLOR_VAR = { P: "--role-p", D: "--role-d", C: "--role-c", A: "--role-a" };
 
@@ -84,6 +86,60 @@ el("btnCopyCode").addEventListener("click", () => {
     setTimeout(() => (el("btnCopyCode").textContent = t("copyCode")), 1500);
   });
 });
+
+function openListone() {
+  socket.emit("lobby:getListone", {}, (res) => {
+    if (!res.ok) return;
+    listoneData = res.players;
+    renderListone();
+    el("listoneModal").hidden = false;
+  });
+}
+el("btnOpenListoneLobby").addEventListener("click", openListone);
+el("btnOpenListoneAuction").addEventListener("click", openListone);
+el("btnCloseListone").addEventListener("click", () => (el("listoneModal").hidden = true));
+el("listoneModal").addEventListener("click", (e) => {
+  if (e.target === el("listoneModal")) el("listoneModal").hidden = true;
+});
+el("listoneSearch").addEventListener("input", renderListone);
+document.querySelectorAll(".role-filter-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".role-filter-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    listoneRoleFilter = btn.dataset.role;
+    renderListone();
+  });
+});
+
+function renderListone() {
+  const query = el("listoneSearch").value.trim().toLowerCase();
+  const filtered = listoneData.filter((p) => {
+    if (listoneRoleFilter !== "all" && p.role !== listoneRoleFilter) return false;
+    if (query && !p.name.toLowerCase().includes(query) && !p.team.toLowerCase().includes(query)) return false;
+    return true;
+  });
+  // Ordine: prima chi e' ancora disponibile (piu' utile durante l'asta),
+  // poi per prezzo decrescente dentro ogni gruppo.
+  filtered.sort((a, b) => {
+    const rank = (p) => (p.status === "current" ? 0 : p.status === "available" ? 1 : 2);
+    return rank(a) - rank(b) || b.price - a.price;
+  });
+
+  el("listoneCount").textContent = `${filtered.length} / ${listoneData.length}`;
+  el("listoneList").innerHTML = filtered
+    .map((p) => {
+      const statusText =
+        p.status === "sold" ? `${t("sold")} ${escapeHtml(p.buyerName)} (${p.soldPrice})` : p.status === "current" ? t("listoneCurrent") : "";
+      return `<div class="listone-row ${p.status}">
+        ${roleBadgeHtml(p.role)}
+        <span class="lr-name">${escapeHtml(p.name)}</span>
+        <span class="lr-team">${escapeHtml(p.team)}</span>
+        <span class="lr-price">${p.price}</span>
+        <span class="lr-status">${statusText}</span>
+      </div>`;
+    })
+    .join("");
+}
 
 el("btnHostAuth").addEventListener("click", () => {
   const username = el("hostAuthUser").value.trim();

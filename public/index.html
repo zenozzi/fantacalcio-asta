@@ -10,6 +10,11 @@
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+<div class="bg-balls" aria-hidden="true">
+  <span class="bg-ball b1">⚽</span>
+  <span class="bg-ball b2">⚽</span>
+  <span class="bg-ball b3">⚽</span>
+</div>
 <div class="app">
 
   <header class="topbar">
@@ -56,7 +61,10 @@
           <div class="muted" data-t="lobbyCodeLabel">Codice della lobby</div>
           <div class="code" id="lobbyCodeDisplay">-----</div>
         </div>
-        <button id="btnCopyCode" data-t="copyCode">Copia codice</button>
+        <div class="lobby-header-actions">
+          <button id="btnOpenListoneLobby" data-t="viewListone">📋 Listone</button>
+          <button id="btnCopyCode" data-t="copyCode">Copia codice</button>
+        </div>
       </div>
 
       <div class="card-row">
@@ -239,6 +247,7 @@
         </div>
 
         <aside class="auction-sidebar">
+          <button id="btnOpenListoneAuction" class="big" data-t="viewListone">📋 Listone</button>
           <h3 data-t="participants">Partecipanti</h3>
           <ul id="auctionParticipants" class="participants-list"></ul>
 
@@ -259,6 +268,25 @@
 </div>
 
 <div id="saleToast" class="sale-toast"></div>
+
+<div id="listoneModal" class="modal-overlay" hidden>
+  <div class="modal">
+    <div class="modal-header">
+      <h2 data-t="listoneTitle">Listone</h2>
+      <button id="btnCloseListone" class="modal-close" aria-label="Chiudi">✕</button>
+    </div>
+    <input id="listoneSearch" type="text" data-t-placeholder="listoneSearchPlaceholder" placeholder="Cerca giocatore o squadra..." />
+    <div class="listone-role-filters">
+      <button class="role-filter-btn active" data-role="all" data-t="listoneAll">Tutti</button>
+      <button class="role-filter-btn" data-role="P">P</button>
+      <button class="role-filter-btn" data-role="D">D</button>
+      <button class="role-filter-btn" data-role="C">C</button>
+      <button class="role-filter-btn" data-role="A">A</button>
+    </div>
+    <div id="listoneCount" class="hint"></div>
+    <div id="listoneList" class="listone-list"></div>
+  </div>
+</div>
 
 <script src="/socket.io/socket.io.js"></script>
 <script src="i18n.js"></script>

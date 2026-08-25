@@ -95,6 +95,11 @@ const I18N = {
     rebidSecondsHint: "Nessun limite di tempo per aprire le offerte: il conto alla rovescia parte solo alla prima offerta e riparte pieno ad ogni rilancio.",
     waitingForOpeningBid: "In attesa della prima offerta — nessun limite di tempo",
     toRebid: "per ribattere",
+    viewListone: "📋 Listone",
+    listoneTitle: "Listone",
+    listoneSearchPlaceholder: "Cerca giocatore o squadra...",
+    listoneAll: "Tutti",
+    listoneCurrent: "in asta ora",
   },
   en: {
     createLobby: "Create a lobby",
@@ -186,6 +191,11 @@ const I18N = {
     rebidSecondsHint: "No time limit to open bidding: the countdown only starts on the first offer, and resets to full every time someone counter-bids.",
     waitingForOpeningBid: "Waiting for the opening bid — no time limit",
     toRebid: "to counter-bid",
+    viewListone: "📋 Player list",
+    listoneTitle: "Player list",
+    listoneSearchPlaceholder: "Search player or team...",
+    listoneAll: "All",
+    listoneCurrent: "up for bid now",
   },
 };
 

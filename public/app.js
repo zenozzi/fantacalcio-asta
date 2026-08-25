@@ -19,6 +19,14 @@ let lastTickSecond = null;
 let confettiShownForCode = null;
 let settingsUnlocked = false;
 const ROLE_ORDER = ["P", "D", "C", "A"];
+const ROLE_COLOR_VAR = { P: "--role-p", D: "--role-d", C: "--role-c", A: "--role-a" };
+
+function roleBadgeHtml(role) {
+  return `<span class="role-badge" style="--badge-color:var(${ROLE_COLOR_VAR[role]})">${role}</span>`;
+}
+function roleDotStyle(role) {
+  return `--dot-color:var(${ROLE_COLOR_VAR[role]})`;
+}
 
 function showScreen(name) {
   Object.values(screens).forEach((s) => s.classList.remove("active"));
@@ -166,6 +174,43 @@ el("btnClearCsv").addEventListener("click", () => {
   });
 });
 
+el("btnSaveAdvisorKey").addEventListener("click", () => {
+  const apiKey = el("advisorKeyInput").value.trim();
+  if (!apiKey) return;
+  socket.emit("lobby:setAdvisorKey", { apiKey }, (res) => {
+    if (!res.ok) return (el("advisorKeyStatus").textContent = res.error);
+    el("advisorKeyInput").value = "";
+    el("advisorKeyStatus").textContent = t("advisorKeySet");
+  });
+});
+el("btnClearAdvisorKey").addEventListener("click", () => {
+  socket.emit("lobby:setAdvisorKey", { apiKey: "" }, (res) => {
+    if (!res.ok) return (el("advisorKeyStatus").textContent = res.error);
+    el("advisorKeyInput").value = "";
+    el("advisorKeyStatus").textContent = t("advisorKeyCleared");
+  });
+});
+
+el("btnAskAdvisor").addEventListener("click", () => {
+  const question = el("advisorQuestion").value.trim();
+  if (!question) return;
+  const btn = el("btnAskAdvisor");
+  btn.disabled = true;
+  el("advisorError").textContent = "";
+  el("advisorAnswer").hidden = true;
+  el("advisorAnswer").textContent = t("advisorThinking");
+  el("advisorAnswer").hidden = false;
+  socket.emit("advisor:ask", { question }, (res) => {
+    btn.disabled = false;
+    if (!res.ok) {
+      el("advisorAnswer").hidden = true;
+      el("advisorError").textContent = res.error;
+      return;
+    }
+    el("advisorAnswer").textContent = res.answer;
+  });
+});
+
 el("btnPause").addEventListener("click", () => socket.emit("auction:pause", {}, (res) => {
   if (!res.ok) el("auctionError").textContent = res.error;
 }));
@@ -274,6 +319,9 @@ function renderLobby(state) {
       if (state.hasCustomPlayers && !document.activeElement?.matches("#importCsv")) {
         el("importStatus").textContent = `${state.customPlayersCount} ${t("importSuccess")} — ${t("customPoolNote")}`;
       }
+      if (!document.activeElement?.matches("#advisorKeyInput")) {
+        el("advisorKeyStatus").textContent = state.hasAdvisorKey ? t("advisorKeySet") : "";
+      }
     }
   } else {
     el("settingsSummary").innerHTML = `
@@ -310,6 +358,13 @@ function renderAuction(state) {
   }
   el("pausedBanner").hidden = !state.paused;
 
+  const showAdvisor = state.paused && state.hasAdvisorKey && state.you && !state.you.isSpectator;
+  el("advisorPanel").hidden = !showAdvisor;
+  if (!state.paused) {
+    el("advisorAnswer").hidden = true;
+    el("advisorError").textContent = "";
+  }
+
   const canBid = !state.you?.isSpectator && !state.paused;
   el("btnBid").disabled = !canBid;
   document.querySelectorAll(".bid-btn").forEach((btn) => (btn.disabled = !canBid));
@@ -322,7 +377,7 @@ function renderAuction(state) {
       const owned = state.you.squadCounts[role];
       const slot = state.settings.squadSlots[role];
       const full = slot > 0 && owned >= slot;
-      return `<span class="role-pill${full ? " full" : ""}">${t("role" + role)}: ${owned}/${slot}</span>`;
+      return `<span class="role-pill${full ? " full" : ""}" style="${roleDotStyle(role)}">${t("role" + role)}: ${owned}/${slot}</span>`;
     }).join("");
   } else {
     squadProgress.hidden = true;
@@ -330,9 +385,10 @@ function renderAuction(state) {
 
   el("soldLog").innerHTML = state.soldLog
     .map((entry) => {
-      if (entry.sold) return `<li>${escapeHtml(entry.player.name)} — <span class="buyer">${escapeHtml(entry.buyerName)}</span> ${t("for")} ${entry.price}</li>`;
-      if (entry.skipped) return `<li class="unsold">${escapeHtml(entry.player.name)} — ${t("skippedRoleFull")}</li>`;
-      return `<li class="unsold">${escapeHtml(entry.player.name)} — ${t("unsold")}</li>`;
+      const badge = roleBadgeHtml(entry.player.role);
+      if (entry.sold) return `<li>${badge} ${escapeHtml(entry.player.name)} — <span class="buyer">${escapeHtml(entry.buyerName)}</span> ${t("for")} ${entry.price}</li>`;
+      if (entry.skipped) return `<li class="unsold">${badge} ${escapeHtml(entry.player.name)} — ${t("skippedRoleFull")}</li>`;
+      return `<li class="unsold">${badge} ${escapeHtml(entry.player.name)} — ${t("unsold")}</li>`;
     })
     .join("");
 
@@ -343,7 +399,7 @@ function renderAuction(state) {
   el("playerLeague").textContent = p.league;
   el("playerName").textContent = p.name;
   el("playerTeam").textContent = p.team;
-  el("playerRole").textContent = t("role" + p.role);
+  el("playerRole").innerHTML = `${roleBadgeHtml(p.role)} ${t("role" + p.role)}`;
   el("playerBasePrice").textContent = p.price;
 
   if (p.name !== lastSeenPlayerName) {
@@ -441,8 +497,10 @@ function renderResults(state) {
       }
       const squadHtml = ROLE_ORDER.filter((role) => byRole[role])
         .map(
-          (role) => `<li style="opacity:.6;font-size:11px;text-transform:uppercase;margin-top:6px">${t("role" + role)}</li>` +
-            byRole[role].map((p) => `<li>${escapeHtml(p.name)} <span class="price">${p.price}</span></li>`).join("")
+          (role) => `<li class="role-heading">${t("role" + role)}</li>` +
+            byRole[role]
+              .map((p) => `<li><span>${roleBadgeHtml(role)} ${escapeHtml(p.name)}</span> <span class="price">${p.price}</span></li>`)
+              .join("")
         )
         .join("");
       return `<div class="result-card">

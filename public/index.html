@@ -4,6 +4,9 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Asta del Fantacalcio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -80,6 +83,7 @@
               <button class="tab-btn active" data-tab="general" data-t="tabGeneral">Generale</button>
               <button class="tab-btn" data-tab="roster" data-t="tabRoster">Ruoli</button>
               <button class="tab-btn" data-tab="import" data-t="tabImport">Listone</button>
+              <button class="tab-btn" data-tab="advisor" data-t="tabAdvisor">Consigliere AI</button>
             </div>
 
             <div class="tab-panel" data-panel="general">
@@ -142,6 +146,17 @@
               <p id="importStatus" class="hint"></p>
             </div>
 
+            <div class="tab-panel" data-panel="advisor" hidden>
+              <p class="hint" data-t="advisorHint">
+                Durante la pausa, chiunque partecipi puo' chiedere un consiglio a un'AI (Groq, gratis) basato sul budget rimasto e sui giocatori ancora disponibili. Serve una chiave API tua: prendine una gratis su console.groq.com, poi incollala qui. Resta solo su questo server, mai visibile agli altri partecipanti.
+              </p>
+              <label data-t="advisorKeyLabel">Chiave API Groq</label>
+              <input id="advisorKeyInput" type="password" placeholder="gsk_..." autocomplete="off" />
+              <button id="btnSaveAdvisorKey" data-t="advisorSaveBtn">Salva chiave</button>
+              <button id="btnClearAdvisorKey" data-t="advisorClearBtn">Disattiva consigliere</button>
+              <p id="advisorKeyStatus" class="hint"></p>
+            </div>
+
             <button id="btnSaveSettings" class="primary" data-t="saveSettings">Salva impostazioni</button>
           </div>
         </div>
@@ -165,6 +180,16 @@
         <button id="btnUndo" data-t="undoBtn">Annulla ultima vendita</button>
       </div>
       <p id="pausedBanner" class="paused-banner" hidden data-t="pausedBanner">⏸ Asta in pausa</p>
+
+      <div id="advisorPanel" class="card advisor-panel" hidden>
+        <h3 data-t="advisorTitle">🤖 Consigliere AI</h3>
+        <div class="advisor-input-row">
+          <input id="advisorQuestion" type="text" data-t-placeholder="advisorPlaceholder" placeholder="Es. Ho bisogno di un difensore economico, chi mi consigli?" />
+          <button id="btnAskAdvisor" class="primary" data-t="advisorAskBtn">Chiedi</button>
+        </div>
+        <div id="advisorAnswer" class="advisor-answer" hidden></div>
+        <p id="advisorError" class="error"></p>
+      </div>
 
       <div class="auction-layout">
 

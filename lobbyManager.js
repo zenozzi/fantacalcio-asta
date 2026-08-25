@@ -77,6 +77,13 @@ function createLobby(socketId, hostName) {
     paused: false,
     pausedRemainingMs: null,
     customPlayers: null, // se l'host importa un CSV, sostituisce ALL_PLAYERS per questa lobby
+    // Chiave API del consigliere AI (Groq): vive SOLO qui, MAI dentro
+    // "settings" (che viene spedito per intero a tutti i client con
+    // serializeLobby) e MAI incluso lei stessa nella vista serializzata -
+    // altrimenti chiunque nella lobby potrebbe leggerla dal traffico di
+    // rete e usarla per conto suo. Solo un booleano "e' impostata o no"
+    // arriva ai client, vedi serializeLobby piu' sotto.
+    advisorApiKey: null,
   };
   lobbies.set(code, lobby);
   return { lobby, participant: host };
@@ -481,6 +488,64 @@ function undoLastSale(code, pid) {
   return { ok: true, lobby, undonePlayer: last.player, needsAdvance };
 }
 
+// --- Consigliere AI (Groq), disponibile in pausa -----------------------
+
+function setAdvisorApiKey(code, pid, apiKey) {
+  const lobby = getLobby(code);
+  if (!lobby) return { ok: false, error: "Lobby non trovata." };
+  if (pid !== lobby.hostPid) return { ok: false, error: "Solo l'host puo' impostare la chiave del consigliere AI." };
+
+  const trimmed = (apiKey || "").trim();
+  lobby.advisorApiKey = trimmed || null; // stringa vuota = disattiva il consigliere
+  return { ok: true, lobby };
+}
+
+const MAX_ADVISOR_PLAYERS_PER_ROLE = 15;
+
+// Prepara il contesto VERO per il consigliere AI: budget rimasto, rosa gia'
+// fatta, e - soprattutto - i giocatori DAVVERO ancora disponibili in coda
+// (non tutto il listone, solo quelli non ancora venduti), cosi' chi chiama
+// questa funzione (server.js) puo' costruire un prompt che non lascia
+// all'AI la possibilita' di inventare un nome che in realta' e' gia' stato
+// venduto a qualcun altro o non fa parte affatto di questa asta.
+function buildAdvisorContext(code, pid) {
+  const lobby = getLobby(code);
+  if (!lobby) return { ok: false, error: "Lobby non trovata." };
+  const asker = lobby.participants.get(pid);
+  if (!asker) return { ok: false, error: "Non fai parte di questa lobby." };
+  if (asker.isSpectator) return { ok: false, error: "Sei in modalita' spettatore, il consigliere e' per chi partecipa all'asta." };
+  if (!lobby.advisorApiKey) return { ok: false, error: "Il consigliere AI non e' configurato per questa lobby." };
+  if (!lobby.paused) return { ok: false, error: "Il consigliere AI e' disponibile solo mentre l'asta e' in pausa." };
+
+  const remainingByRole = { P: [], D: [], C: [], A: [] };
+  for (const player of lobby.queue) {
+    const list = remainingByRole[player.role];
+    if (list && list.length < MAX_ADVISOR_PLAYERS_PER_ROLE) list.push(player);
+  }
+  // Il piu' economico prima: per una domanda tipo "chi prendo con poco
+  // budget" i primi risultati devono gia' essere quelli realistici.
+  for (const role of Object.keys(remainingByRole)) {
+    remainingByRole[role].sort((a, b) => a.price - b.price);
+  }
+
+  return {
+    ok: true,
+    context: {
+      remainingBudget: asker.remainingBudget,
+      squadCounts: squadCountsByRole(asker.squad),
+      squad: asker.squad,
+      enforceRoster: lobby.settings.enforceRoster,
+      squadSlots: lobby.settings.squadSlots,
+      remainingByRole,
+      language: lobby.settings.language,
+    },
+  };
+}
+
+function hasAdvisor(lobby) {
+  return !!lobby.advisorApiKey;
+}
+
 function participantsSummary(lobby) {
   return [...lobby.participants.values()].map((p) => ({
     pid: p.pid,
@@ -526,6 +591,7 @@ function serializeLobby(lobby, forPid) {
     canUndo: lobby.soldLog.length > 0 && lobby.status !== "lobby",
     hasCustomPlayers: !!lobby.customPlayers,
     customPlayersCount: lobby.customPlayers ? lobby.customPlayers.length : 0,
+    hasAdvisorKey: hasAdvisor(lobby),
     current: lobby.current
       ? {
           player: lobby.current.player,
@@ -576,5 +642,7 @@ module.exports = {
   undoLastSale,
   importPlayers,
   parseCsvPlayers,
+  setAdvisorApiKey,
+  buildAdvisorContext,
   serializeLobby,
 };

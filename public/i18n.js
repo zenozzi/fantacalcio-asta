@@ -79,6 +79,18 @@ const I18N = {
     tabRoster: "Ruoli",
     tabImport: "Listone",
     rosterHint: "Quando un ruolo e' gia' pieno per TUTTI i partecipanti, i giocatori rimasti di quel ruolo vengono saltati automaticamente durante l'asta.",
+    tabAdvisor: "Consigliere AI",
+    advisorHint: "Durante la pausa, chiunque partecipi puo' chiedere un consiglio a un'AI (Groq, gratis) basato sul budget rimasto e sui giocatori ancora disponibili. Serve una chiave API tua: prendine una gratis su console.groq.com, poi incollala qui. Resta solo su questo server, mai visibile agli altri partecipanti.",
+    advisorKeyLabel: "Chiave API Groq",
+    advisorSaveBtn: "Salva chiave",
+    advisorClearBtn: "Disattiva consigliere",
+    advisorKeySet: "Consigliere attivo.",
+    advisorKeyCleared: "Consigliere disattivato.",
+    advisorTitle: "🤖 Consigliere AI",
+    advisorPlaceholder: "Es. Ho bisogno di un difensore economico, chi mi consigli?",
+    advisorAskBtn: "Chiedi",
+    advisorThinking: "Sto pensando...",
+    advisorUnavailable: "Il consigliere AI non e' stato configurato dall'host per questa lobby.",
   },
   en: {
     createLobby: "Create a lobby",
@@ -154,6 +166,18 @@ const I18N = {
     tabRoster: "Roles",
     tabImport: "Player list",
     rosterHint: "Once a role is full for EVERY participant, remaining players of that role are skipped automatically during the auction.",
+    tabAdvisor: "AI Advisor",
+    advisorHint: "During a pause, anyone playing can ask an AI (Groq, free) for advice based on their remaining budget and the players still available. You need your own API key: get one free at console.groq.com, then paste it here. It stays on this server only, never visible to other participants.",
+    advisorKeyLabel: "Groq API key",
+    advisorSaveBtn: "Save key",
+    advisorClearBtn: "Turn off advisor",
+    advisorKeySet: "Advisor active.",
+    advisorKeyCleared: "Advisor turned off.",
+    advisorTitle: "🤖 AI Advisor",
+    advisorPlaceholder: "E.g. I need a cheap defender, who do you recommend?",
+    advisorAskBtn: "Ask",
+    advisorThinking: "Thinking...",
+    advisorUnavailable: "The host hasn't set up the AI advisor for this lobby.",
   },
 };
 
@@ -166,6 +190,9 @@ function t(key) {
 function applyStaticTranslations() {
   document.querySelectorAll("[data-t]").forEach((el) => {
     el.textContent = t(el.getAttribute("data-t"));
+  });
+  document.querySelectorAll("[data-t-placeholder]").forEach((el) => {
+    el.placeholder = t(el.getAttribute("data-t-placeholder"));
   });
 }
 

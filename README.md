@@ -42,9 +42,19 @@ piu' viene scalato il budget.
   all'asta senza che nessuno possa offrirci (restano visibili nello storico
   come "saltato, ruolo gia' pieno").
 - **Impostazioni protette da password**: il pannello impostazioni (in tab:
-  Generale/Ruoli/Listone) e' bloccato finche' non si inserisce username e
-  password — vedi "Cambiare la password" sotto per come impostarla davvero
-  invece di usare quella di sviluppo.
+  Generale/Ruoli/Listone/Consigliere AI) e' bloccato finche' non si inserisce
+  username e password — vedi "Cambiare la password" sotto per come impostarla
+  davvero invece di usare quella di sviluppo.
+- **Consigliere AI (facoltativo)**: durante una pausa, chiunque partecipi
+  (host compreso, spettatori esclusi) puo' chiedere consiglio a un'AI —
+  "ho bisogno di un difensore economico, chi mi consigli?" — basata SOLO su
+  dati veri della lobby (il tuo budget rimasto, la tua rosa, i giocatori
+  ancora davvero disponibili in coda: non puo' inventare nomi gia' venduti
+  o inesistenti). Usa [Groq](https://console.groq.com) (gratis, limiti
+  generosi): l'host mette la propria chiave API nel tab "Consigliere AI"
+  delle impostazioni. La chiave resta SOLO sul server, non viene mai
+  spedita agli altri partecipanti (nemmeno all'host stesso una volta
+  salvata) — se disattivato, il pannello del consigliere non compare affatto.
 - **Non c'e' ancora**: la chat vocale ("come se fosse una chiamata") — e'
   stata rimandata apposta a un secondo passaggio, per far funzionare bene
   prima la parte dell'asta vera.
@@ -110,10 +120,14 @@ repository fosse pubblico.
 npm test
 ```
 
-Fa partire un server di prova tre volte, simula piu' partecipanti con
+Fa partire un server di prova quattro volte, simula piu' partecipanti con
 socket.io, e controlla che tutto funzioni davvero (non solo che il codice
 non abbia errori di sintassi): creazione lobby, impostazioni protette da
 password, offerte, timer e anti-snipe, vendita del giocatore, riconnessione
 a meta' asta, rispetto dei ruoli (compreso il salto automatico quando un
 ruolo e' pieno per tutti), spettatori, pausa/ripresa, annulla ultima
-vendita, import del listone via CSV.
+vendita, import del listone via CSV, e il consigliere AI (il rifiuto quando
+non e' configurato/l'asta non e' in pausa/chi chiede e' uno spettatore, e
+che una chiamata vera a Groq con una chiave sbagliata fallisca in modo
+pulito senza far cadere il server — la risposta VERA con una chiave giusta
+va provata a mano, un test automatico non puo' avere una chiave reale).

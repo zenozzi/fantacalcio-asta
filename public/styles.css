@@ -34,6 +34,24 @@
 
 * { box-sizing: border-box; }
 
+/* Fix mirato, non pigro: l'app nasconde/mostra elementi impostando la
+   proprieta' JS "hidden" (che il browser traduce da solo in "display:
+   none" via il proprio foglio di stile interno). Il problema e' che
+   diversi elementi qui sotto hanno ANCHE una regola propria con un
+   "display" esplicito (flex/grid/inline-flex, per il loro layout normale
+   quando SONO visibili) sullo stesso selettore - stessa specificita' di
+   "[hidden]" del browser, e siccome questo foglio arriva DOPO quello del
+   browser nella cascata, a parita' di specificita' vince il piu' recente:
+   il loro "display" batteva sempre "[hidden]", quindi restavano visibili
+   a prescindere dall'attributo (bug reale trovato: il modale del listone
+   si apriva da solo all'avvio e non si chiudeva mai). Questa riga, con
+   l'attributo IN PIU' nel selettore, ha specificita' piu' alta di
+   entrambe le altre e risolve il problema per ogni elemento nascosto
+   cosi', presente e futuro - non serve piu' ricordarsi di aggiungere
+   un'eccezione ogni volta che si da' un "display" esplicito a un
+   elemento che puo' anche essere nascosto. */
+[hidden] { display: none !important; }
+
 body {
   margin: 0;
   min-height: 100vh;

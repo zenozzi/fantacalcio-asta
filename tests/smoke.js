@@ -75,6 +75,14 @@ async function main() {
     const joinRes = await emitAck(guest, "lobby:join", { code, name: "Ospite" });
     assert(joinRes.ok, "ospite entrato nella lobby");
 
+    const wrongAuth = await emitAck(host, "host:authenticateSettings", { username: "zenozzi", password: "sbagliata" });
+    assert(!wrongAuth.ok, "password sbagliata rifiutata");
+    const authRes = await emitAck(host, "host:authenticateSettings", { username: "zenozzi", password: "zenofanta" });
+    assert(authRes.ok, "host sblocca le impostazioni con le credenziali giuste");
+
+    const settingsBeforeAuth = await emitAck(guest, "lobby:updateSettings", { budget: 999 });
+    assert(!settingsBeforeAuth.ok, "senza aver sbloccato le impostazioni, il salvataggio viene rifiutato");
+
     const settingsRes = await emitAck(host, "lobby:updateSettings", {
       leagues: ["Serie A"],
       budget: 100,

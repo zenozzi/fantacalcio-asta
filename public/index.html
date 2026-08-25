@@ -65,64 +65,86 @@
         <div class="card" id="settingsCard">
           <h2 data-t="settings">Impostazioni asta</h2>
 
-          <div id="leaguesBlock">
-            <label data-t="leagues">Giocatori da includere</label>
-            <div class="checks">
-              <label class="check"><input type="checkbox" value="Serie A" class="league-check" /> Serie A</label>
-              <label class="check"><input type="checkbox" value="Champions League" class="league-check" /> Champions League</label>
+          <div id="settingsLoginGate">
+            <p class="hint" data-t="settingsLockedHint">Le impostazioni sono protette: solo chi conosce username e password puo' vederle o cambiarle.</p>
+            <label data-t="hostUsername">Username</label>
+            <input id="hostAuthUser" type="text" autocomplete="username" />
+            <label data-t="hostPassword">Password</label>
+            <input id="hostAuthPass" type="password" autocomplete="current-password" />
+            <button id="btnHostAuth" class="primary" data-t="unlockSettings">Sblocca impostazioni</button>
+            <p id="hostAuthError" class="error"></p>
+          </div>
+
+          <div id="settingsTabsWrap" hidden>
+            <div class="tabs">
+              <button class="tab-btn active" data-tab="general" data-t="tabGeneral">Generale</button>
+              <button class="tab-btn" data-tab="roster" data-t="tabRoster">Ruoli</button>
+              <button class="tab-btn" data-tab="import" data-t="tabImport">Listone</button>
             </div>
+
+            <div class="tab-panel" data-panel="general">
+              <div id="leaguesBlock">
+                <label data-t="leagues">Giocatori da includere</label>
+                <div class="checks">
+                  <label class="check"><input type="checkbox" value="Serie A" class="league-check" /> Serie A</label>
+                  <label class="check"><input type="checkbox" value="Champions League" class="league-check" /> Champions League</label>
+                </div>
+              </div>
+
+              <label data-t="budget">Budget iniziale (crediti a testa)</label>
+              <input id="settingBudget" type="number" min="50" max="5000" step="10" />
+
+              <label data-t="nominationSeconds">Tempo per offrire su ogni giocatore (secondi)</label>
+              <input id="settingSeconds" type="number" min="10" max="300" step="5" />
+
+              <label data-t="minIncrement">Rilancio minimo</label>
+              <input id="settingIncrement" type="number" min="1" max="100" step="1" />
+
+              <label data-t="order">Ordine di chiamata dei giocatori</label>
+              <select id="settingOrder">
+                <option value="expensive_first" data-t="orderExpensive">Piu' costosi prima</option>
+                <option value="cheap_first" data-t="orderCheap">Meno costosi prima</option>
+                <option value="strong_first" data-t="orderStrong">Piu' forti prima</option>
+                <option value="weak_first" data-t="orderWeak">Meno forti prima</option>
+                <option value="random" data-t="orderRandom">Casuale</option>
+              </select>
+
+              <label data-t="language">Lingua dell'app per tutti</label>
+              <select id="settingLanguage">
+                <option value="it">Italiano</option>
+                <option value="en">English</option>
+              </select>
+              <p class="hint" data-t="orderHint">
+                Nota: "piu' forti/meno forti" usa la stessa quotazione di "piu'/meno costosi" come riferimento di forza (non abbiamo un altro dato di livello per ogni giocatore).
+              </p>
+            </div>
+
+            <div class="tab-panel" data-panel="roster" hidden>
+              <label class="check">
+                <input type="checkbox" id="settingEnforceRoster" /> <span data-t="enforceRoster">Rispetta i ruoli in rosa</span>
+              </label>
+              <div id="squadSlotsBlock" class="squad-slots">
+                <div class="slot-input"><label data-t="roleP">Portiere</label><input type="number" id="slotP" min="0" max="20" /></div>
+                <div class="slot-input"><label data-t="roleD">Difensore</label><input type="number" id="slotD" min="0" max="20" /></div>
+                <div class="slot-input"><label data-t="roleC">Centrocampista</label><input type="number" id="slotC" min="0" max="20" /></div>
+                <div class="slot-input"><label data-t="roleA">Attaccante</label><input type="number" id="slotA" min="0" max="20" /></div>
+              </div>
+              <p class="hint" data-t="rosterHint">Quando un ruolo e' gia' pieno per TUTTI i partecipanti, i giocatori rimasti di quel ruolo vengono saltati automaticamente durante l'asta.</p>
+            </div>
+
+            <div class="tab-panel" data-panel="import" hidden>
+              <p class="hint" data-t="importHint">
+                Incolla un elenco con 4 colonne separate da virgola: nome,squadra,ruolo,quotazione (ruolo: P/D/C/A). Una riga per giocatore. Se lo lasci vuoto resta il listone di esempio incluso nell'app.
+              </p>
+              <textarea id="importCsv" rows="6" placeholder="nome,squadra,ruolo,quotazione&#10;Mario Rossi,Squadra,A,25"></textarea>
+              <button id="btnImportCsv" data-t="importBtn">Importa listone</button>
+              <button id="btnClearCsv" data-t="importClearBtn">Torna al listone di esempio</button>
+              <p id="importStatus" class="hint"></p>
+            </div>
+
+            <button id="btnSaveSettings" class="primary" data-t="saveSettings">Salva impostazioni</button>
           </div>
-
-          <label data-t="budget">Budget iniziale (crediti a testa)</label>
-          <input id="settingBudget" type="number" min="50" max="5000" step="10" />
-
-          <label data-t="nominationSeconds">Tempo per offrire su ogni giocatore (secondi)</label>
-          <input id="settingSeconds" type="number" min="10" max="300" step="5" />
-
-          <label data-t="minIncrement">Rilancio minimo</label>
-          <input id="settingIncrement" type="number" min="1" max="100" step="1" />
-
-          <label data-t="order">Ordine di chiamata dei giocatori</label>
-          <select id="settingOrder">
-            <option value="expensive_first" data-t="orderExpensive">Piu' costosi prima</option>
-            <option value="cheap_first" data-t="orderCheap">Meno costosi prima</option>
-            <option value="strong_first" data-t="orderStrong">Piu' forti prima</option>
-            <option value="weak_first" data-t="orderWeak">Meno forti prima</option>
-            <option value="random" data-t="orderRandom">Casuale</option>
-          </select>
-
-          <label data-t="language">Lingua dell'app per tutti</label>
-          <select id="settingLanguage">
-            <option value="it">Italiano</option>
-            <option value="en">English</option>
-          </select>
-
-          <label class="check" style="margin-top:16px">
-            <input type="checkbox" id="settingEnforceRoster" /> <span data-t="enforceRoster">Rispetta i ruoli in rosa</span>
-          </label>
-          <div id="squadSlotsBlock" class="squad-slots">
-            <div class="slot-input"><label data-t="roleP">Portiere</label><input type="number" id="slotP" min="0" max="20" /></div>
-            <div class="slot-input"><label data-t="roleD">Difensore</label><input type="number" id="slotD" min="0" max="20" /></div>
-            <div class="slot-input"><label data-t="roleC">Centrocampista</label><input type="number" id="slotC" min="0" max="20" /></div>
-            <div class="slot-input"><label data-t="roleA">Attaccante</label><input type="number" id="slotA" min="0" max="20" /></div>
-          </div>
-
-          <button id="btnSaveSettings" data-t="saveSettings">Salva impostazioni</button>
-          <p class="hint" data-t="orderHint">
-            Nota: "piu' forti/meno forti" usa la stessa quotazione di "piu'/meno costosi" come riferimento di forza (non abbiamo un altro dato di livello per ogni giocatore).
-          </p>
         </div>
-      </div>
-
-      <div class="card" id="importCard">
-        <h2 data-t="importTitle">Usa il tuo listone (facoltativo)</h2>
-        <p class="hint" data-t="importHint">
-          Incolla un elenco con 4 colonne separate da virgola: nome,squadra,ruolo,quotazione (ruolo: P/D/C/A). Una riga per giocatore. Se lo lasci vuoto resta il listone di esempio incluso nell'app.
-        </p>
-        <textarea id="importCsv" rows="6" placeholder="nome,squadra,ruolo,quotazione&#10;Mario Rossi,Squadra,A,25"></textarea>
-        <button id="btnImportCsv" data-t="importBtn">Importa listone</button>
-        <button id="btnClearCsv" data-t="importClearBtn">Torna al listone di esempio</button>
-        <p id="importStatus" class="hint"></p>
       </div>
 
       <div id="settingsReadonly" class="card" hidden>

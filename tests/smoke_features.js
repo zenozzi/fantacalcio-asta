@@ -55,6 +55,11 @@ async function main() {
     const specJoin = await emitAck(spectator, "lobby:join", { code, name: "Spettatore", isSpectator: true });
     assert(specJoin.ok && specJoin.state.you.isSpectator, "lo spettatore entra segnato come spettatore");
 
+    const importBeforeAuth = await emitAck(host, "lobby:importPlayers", { csvText: "PlayerX,TeamX,A,10" });
+    assert(!importBeforeAuth.ok, "import rifiutato prima di sbloccare le impostazioni");
+    const authRes = await emitAck(host, "host:authenticateSettings", { username: "zenozzi", password: "zenofanta" });
+    assert(authRes.ok, "host sblocca le impostazioni con le credenziali di default");
+
     const importRes = await emitAck(host, "lobby:importPlayers", {
       csvText: "nome,squadra,ruolo,quotazione\nPlayerOne,TeamA,A,10\nPlayerTwo,TeamB,A,10",
     });

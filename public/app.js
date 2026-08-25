@@ -17,6 +17,7 @@ let lastSeenBid = null;
 let lastSeenPlayerName = null;
 let lastTickSecond = null;
 let confettiShownForCode = null;
+let settingsUnlocked = false;
 const ROLE_ORDER = ["P", "D", "C", "A"];
 
 function showScreen(name) {
@@ -73,6 +74,32 @@ el("btnCopyCode").addEventListener("click", () => {
   navigator.clipboard?.writeText(lastState?.code || "").then(() => {
     el("btnCopyCode").textContent = t("copyCodeDone");
     setTimeout(() => (el("btnCopyCode").textContent = t("copyCode")), 1500);
+  });
+});
+
+el("btnHostAuth").addEventListener("click", () => {
+  const username = el("hostAuthUser").value.trim();
+  const password = el("hostAuthPass").value;
+  socket.emit("host:authenticateSettings", { username, password }, (res) => {
+    if (!res.ok) {
+      el("hostAuthError").textContent = res.error;
+      return;
+    }
+    el("hostAuthError").textContent = "";
+    el("hostAuthPass").value = "";
+    settingsUnlocked = true;
+    if (lastState) renderLobby(lastState);
+  });
+});
+
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    const target = btn.dataset.tab;
+    document.querySelectorAll(".tab-panel").forEach((panel) => {
+      panel.hidden = panel.dataset.panel !== target;
+    });
   });
 });
 
@@ -222,27 +249,31 @@ function renderLobby(state) {
   el("settingsReadonly").hidden = state.isHost;
   el("btnStartAuction").hidden = !state.isHost;
   el("lobbyHint").hidden = state.isHost;
-  el("importCard").hidden = !state.isHost;
 
   el("leaguesBlock").hidden = state.hasCustomPlayers;
 
   if (state.isHost) {
-    document.querySelectorAll(".league-check").forEach((cb) => {
-      cb.checked = state.settings.leagues.includes(cb.value);
-    });
-    el("settingBudget").value = state.settings.budget;
-    el("settingSeconds").value = state.settings.nominationSeconds;
-    el("settingIncrement").value = state.settings.minIncrement;
-    el("settingOrder").value = state.settings.order;
-    el("settingLanguage").value = state.settings.language;
-    el("settingEnforceRoster").checked = state.settings.enforceRoster;
-    el("squadSlotsBlock").classList.toggle("enabled", state.settings.enforceRoster);
-    el("slotP").value = state.settings.squadSlots.P;
-    el("slotD").value = state.settings.squadSlots.D;
-    el("slotC").value = state.settings.squadSlots.C;
-    el("slotA").value = state.settings.squadSlots.A;
-    if (state.hasCustomPlayers && !document.activeElement?.matches("#importCsv")) {
-      el("importStatus").textContent = `${state.customPlayersCount} ${t("importSuccess")} — ${t("customPoolNote")}`;
+    el("settingsLoginGate").hidden = settingsUnlocked;
+    el("settingsTabsWrap").hidden = !settingsUnlocked;
+
+    if (settingsUnlocked) {
+      document.querySelectorAll(".league-check").forEach((cb) => {
+        cb.checked = state.settings.leagues.includes(cb.value);
+      });
+      el("settingBudget").value = state.settings.budget;
+      el("settingSeconds").value = state.settings.nominationSeconds;
+      el("settingIncrement").value = state.settings.minIncrement;
+      el("settingOrder").value = state.settings.order;
+      el("settingLanguage").value = state.settings.language;
+      el("settingEnforceRoster").checked = state.settings.enforceRoster;
+      el("squadSlotsBlock").classList.toggle("enabled", state.settings.enforceRoster);
+      el("slotP").value = state.settings.squadSlots.P;
+      el("slotD").value = state.settings.squadSlots.D;
+      el("slotC").value = state.settings.squadSlots.C;
+      el("slotA").value = state.settings.squadSlots.A;
+      if (state.hasCustomPlayers && !document.activeElement?.matches("#importCsv")) {
+        el("importStatus").textContent = `${state.customPlayersCount} ${t("importSuccess")} — ${t("customPoolNote")}`;
+      }
     }
   } else {
     el("settingsSummary").innerHTML = `
@@ -298,11 +329,11 @@ function renderAuction(state) {
   }
 
   el("soldLog").innerHTML = state.soldLog
-    .map((entry) =>
-      entry.sold
-        ? `<li>${escapeHtml(entry.player.name)} — <span class="buyer">${escapeHtml(entry.buyerName)}</span> ${t("for")} ${entry.price}</li>`
-        : `<li class="unsold">${escapeHtml(entry.player.name)} — ${t("unsold")}</li>`
-    )
+    .map((entry) => {
+      if (entry.sold) return `<li>${escapeHtml(entry.player.name)} — <span class="buyer">${escapeHtml(entry.buyerName)}</span> ${t("for")} ${entry.price}</li>`;
+      if (entry.skipped) return `<li class="unsold">${escapeHtml(entry.player.name)} — ${t("skippedRoleFull")}</li>`;
+      return `<li class="unsold">${escapeHtml(entry.player.name)} — ${t("unsold")}</li>`;
+    })
     .join("");
 
   el("yourBudget").textContent = state.you?.remainingBudget ?? "-";

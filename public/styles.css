@@ -79,8 +79,23 @@ textarea { resize: vertical; margin-top: 6px; }
 .slot-input label { margin: 0 0 4px; font-size: 12px; }
 #squadSlotsBlock:not(.enabled) { opacity: 0.45; pointer-events: none; }
 
-#importCard { margin-top: 16px; }
-#importCard button { margin-right: 8px; margin-top: 10px; }
+#importCsv ~ button { margin-right: 8px; margin-top: 10px; }
+
+.tabs { display: flex; gap: 6px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+.tab-btn {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 8px 4px 10px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.tab-btn:hover { border-color: transparent; color: var(--text); }
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab-panel { margin-bottom: 6px; }
+
+#settingsLoginGate .hint { margin-top: 0; margin-bottom: 12px; }
 
 .host-controls { display: flex; gap: 8px; margin-bottom: 10px; }
 .paused-banner {

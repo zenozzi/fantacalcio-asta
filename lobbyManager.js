@@ -301,14 +301,38 @@ function importPlayers(code, pid, csvText) {
 // chi chiama (server.js) decide quando richiamarla, cosi' questo modulo
 // resta senza effetti collaterali legati al tempo reale, piu' facile da
 // seguire e da testare a parte.
+// Vero solo se "rispetta i ruoli" e' attivo E ogni partecipante non-spettatore
+// (anche se scollegato in questo momento: la sua rosa resta valida) ha gia'
+// riempito quel ruolo: a quel punto nominare ancora un giocatore di quel
+// ruolo sarebbe solo tempo sprecato, nessuno potrebbe comunque offrire.
+function roleFullForEveryone(lobby, role) {
+  if (!lobby.settings.enforceRoster) return false;
+  const slot = lobby.settings.squadSlots[role] ?? Infinity;
+  const bidders = [...lobby.participants.values()].filter((p) => !p.isSpectator);
+  if (bidders.length === 0) return false;
+  return bidders.every((p) => p.squad.filter((x) => x.role === role).length >= slot);
+}
+
 function advanceQueue(code) {
   const lobby = getLobby(code);
   if (!lobby) return { ok: false, error: "Lobby non trovata." };
 
+  // Salta in blocco tutti i giocatori in testa alla coda il cui ruolo e'
+  // gia' pieno per tutti: restano segnati nello storico (con "skipped: true",
+  // vedi sotto) cosi' l'host capisce perche' non sono mai stati messi
+  // all'asta, invece di sparire senza spiegazione.
+  const skipped = [];
+  while (lobby.queue.length > 0 && roleFullForEveryone(lobby, lobby.queue[0].role)) {
+    skipped.push(lobby.queue.shift());
+  }
+  for (const player of skipped) {
+    lobby.soldLog.unshift({ sold: false, skipped: true, player });
+  }
+
   if (lobby.queue.length === 0) {
     lobby.status = "finished";
     lobby.current = null;
-    return { ok: true, lobby, finished: true };
+    return { ok: true, lobby, finished: true, skipped };
   }
 
   const player = lobby.queue.shift();
@@ -330,7 +354,7 @@ function advanceQueue(code) {
     // sbagliata che la proroga non sia una vera "nuova possibilita'".
     segmentMs: windowMs,
   };
-  return { ok: true, lobby, finished: false };
+  return { ok: true, lobby, finished: false, skipped };
 }
 
 // Se nessuno ha alzato entro il tempo, il giocatore resta invenduto e si

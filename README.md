@@ -35,6 +35,16 @@ piu' viene scalato il budget.
   giocatore invenduto, un "tic" negli ultimi 5 secondi, coriandoli quando
   l'asta finisce — tutto generato al volo (Web Audio/CSS), nessun file
   audio da scaricare.
+- **Salto automatico dei ruoli pieni**: con "Rispetta i ruoli in rosa"
+  attivo, se OGNI partecipante (host compreso, a meno che non sia entrato
+  come spettatore) ha gia' completato un ruolo, i giocatori rimasti di quel
+  ruolo vengono saltati automaticamente invece di essere messi comunque
+  all'asta senza che nessuno possa offrirci (restano visibili nello storico
+  come "saltato, ruolo gia' pieno").
+- **Impostazioni protette da password**: il pannello impostazioni (in tab:
+  Generale/Ruoli/Listone) e' bloccato finche' non si inserisce username e
+  password — vedi "Cambiare la password" sotto per come impostarla davvero
+  invece di usare quella di sviluppo.
 - **Non c'e' ancora**: la chat vocale ("come se fosse una chiamata") — e'
   stata rimandata apposta a un secondo passaggio, per far funzionare bene
   prima la parte dell'asta vera.
@@ -78,15 +88,32 @@ Nota sul piano gratuito di Render: il servizio "si addormenta" dopo un po'
 di inattivita' e il primo che apre il link dopo una pausa lunga aspetta
 qualche decina di secondi mentre si risveglia — normale, non e' un errore.
 
+## Cambiare la password delle impostazioni
+
+In locale, se non imposti nulla, username/password sono `zenozzi`/`zenofanta`
+(comodo per provare subito). **Prima di usarla online con altri**, meglio
+cambiarla: su Render, apri il tuo servizio -> "Environment" -> aggiungi due
+variabili:
+
+```
+HOST_USERNAME = il-tuo-username
+HOST_PASSWORD = la-tua-password
+```
+
+Salva e Render fa da solo un nuovo deploy con le nuove credenziali. Cosi' la
+password vera non resta scritta nel codice/su GitHub, nemmeno se il
+repository fosse pubblico.
+
 ## Come si testa che funzioni davvero (prima di usarla con gli amici)
 
 ```
 npm test
 ```
 
-Fa partire un server di prova due volte, simula piu' partecipanti con
+Fa partire un server di prova tre volte, simula piu' partecipanti con
 socket.io, e controlla che tutto funzioni davvero (non solo che il codice
-non abbia errori di sintassi): creazione lobby, impostazioni, offerte,
-timer e anti-snipe, vendita del giocatore, riconnessione a meta' asta,
-rispetto dei ruoli, spettatori, pausa/ripresa, annulla ultima vendita,
-import del listone via CSV.
+non abbia errori di sintassi): creazione lobby, impostazioni protette da
+password, offerte, timer e anti-snipe, vendita del giocatore, riconnessione
+a meta' asta, rispetto dei ruoli (compreso il salto automatico quando un
+ruolo e' pieno per tutti), spettatori, pausa/ripresa, annulla ultima
+vendita, import del listone via CSV.

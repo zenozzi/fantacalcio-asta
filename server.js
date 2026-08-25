@@ -10,6 +10,17 @@ const lobbyManager = require("./lobbyManager");
 const PORT = process.env.PORT || 3000;
 const ALL_PLAYERS = JSON.parse(fs.readFileSync(path.join(__dirname, "data", "players.json"), "utf-8"));
 
+// Credenziali per sbloccare le impostazioni della lobby (non la creazione
+// della lobby in se', solo il pannello impostazioni): lette da variabili
+// d'ambiente, con questi valori di default SOLO per lo sviluppo in locale.
+// Deliberatamente non scritte come stringa fissa nel codice: questo file
+// finisce su un repository Git che potresti voler condividere o rendere
+// pubblico in futuro, mentre le vere credenziali da usare online vanno
+// impostate come variabili d'ambiente nel pannello di Render (o dovunque
+// venga fatto il deploy) - vedi README.
+const HOST_USERNAME = process.env.HOST_USERNAME || "zenozzi";
+const HOST_PASSWORD = process.env.HOST_PASSWORD || "zenofanta";
+
 // Pausa dopo l'assegnazione di un giocatore prima di aprire le offerte sul
 // prossimo: da' il tempo di leggere chi ha preso cosa, non e' solo un
 // dettaglio grafico - senza questa pausa il prossimo giocatore comparirebbe
@@ -127,9 +138,31 @@ io.on("connection", (socket) => {
     broadcastState(result.lobby.code);
   });
 
+  // Sblocca il pannello impostazioni per QUESTO socket (non per la lobby
+  // intera: chi si riconnette deve autenticarsi di nuovo, apposta - non e'
+  // pensato come un vero sistema di account, solo come una serratura in
+  // piu' per non far toccare le impostazioni a chi prende in mano il
+  // telefono/PC dell'host per un attimo). Un piccolo limite di tentativi
+  // per socket, non per bloccare un attaccante serio (le credenziali sono
+  // fisse e note all'host) ma per non lasciare un campo aperto a tentativi
+  // automatici illimitati.
+  socket.data.settingsAuthAttempts = 0;
+  socket.on("host:authenticateSettings", ({ username, password } = {}, ack) => {
+    socket.data.settingsAuthAttempts = (socket.data.settingsAuthAttempts || 0) + 1;
+    if (socket.data.settingsAuthAttempts > 10) {
+      return ack?.({ ok: false, error: "Troppi tentativi, riprova piu' tardi." });
+    }
+    if (username === HOST_USERNAME && password === HOST_PASSWORD) {
+      socket.data.settingsAuthed = true;
+      return ack?.({ ok: true });
+    }
+    ack?.({ ok: false, error: "Username o password errati." });
+  });
+
   socket.on("lobby:updateSettings", (settings = {}, ack) => {
     const { code, pid } = socket.data;
     if (!code || !pid) return ack?.({ ok: false, error: "Non sei in nessuna lobby." });
+    if (!socket.data.settingsAuthed) return ack?.({ ok: false, error: "Devi prima sbloccare le impostazioni." });
     const result = lobbyManager.updateSettings(code, pid, settings);
     if (!result.ok) return ack?.({ ok: false, error: result.error });
     ack?.({ ok: true });
@@ -201,6 +234,7 @@ io.on("connection", (socket) => {
   socket.on("lobby:importPlayers", ({ csvText } = {}, ack) => {
     const { code, pid } = socket.data;
     if (!code || !pid) return ack?.({ ok: false, error: "Non sei in nessuna lobby." });
+    if (!socket.data.settingsAuthed) return ack?.({ ok: false, error: "Devi prima sbloccare le impostazioni." });
     const result = lobbyManager.importPlayers(code, pid, csvText || "");
     if (!result.ok) return ack?.({ ok: false, error: result.error, errors: result.errors });
     ack?.({ ok: true, count: result.players ? result.players.length : 0, errors: result.errors || [] });

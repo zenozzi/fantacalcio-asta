@@ -89,6 +89,12 @@ function createLobby(socketId, hostName) {
     // rete e usarla per conto suo. Solo un booleano "e' impostata o no"
     // arriva ai client, vedi serializeLobby piu' sotto.
     advisorApiKey: null,
+    // Chi ha attivato la chat vocale in questo momento (pid -> true): solo
+    // per coordinare CHI deve connettersi a CHI (segnalazione WebRTC) - il
+    // vero audio non passa mai dal server, va diretto da browser a
+    // browser una volta stabilita la connessione. Vedi voice:join/leave
+    // in server.js.
+    voicePids: new Set(),
   };
   lobbies.set(code, lobby);
   return { lobby, participant: host };
@@ -144,6 +150,12 @@ function markDisconnected(code, socketId) {
   const participant = lobby.participants.get(pid);
   participant.connected = false;
   participant.socketId = null;
+  // Se il socket cade, la connessione WebRTC vera cade con lui (era legata
+  // a quella sessione): va tolto dal roster vocale, altrimenti gli altri
+  // continuerebbero a vederlo come "in chiamata" per sempre. Se si
+  // riconnette, deve riattivare la chat vocale lui stesso (nuova
+  // connessione, non puo' essere ripristinata da sola).
+  const wasInVoice = lobby.voicePids.delete(pid);
   // Se se ne va l'host prima che l'asta cominci, la lobby non ha piu' senso:
   // nessun altro puo' cambiare le impostazioni o avviare l'asta. Ad asta
   // gia' iniziata invece si tiene in vita: l'host puo' solo riconnettersi
@@ -152,7 +164,7 @@ function markDisconnected(code, socketId) {
     lobbies.delete(lobby.code);
     return { lobby, deleted: true };
   }
-  return { lobby, deleted: false, pid };
+  return { lobby, deleted: false, pid, wasInVoice };
 }
 
 function updateSettings(code, pid, partialSettings) {
@@ -566,6 +578,32 @@ function hasAdvisor(lobby) {
   return !!lobby.advisorApiKey;
 }
 
+// --- Chat vocale (segnalazione WebRTC) ------------------------------------
+//
+// Queste due funzioni gestiscono SOLO chi risulta "in chiamata" in questo
+// momento (il roster) - la parte che serve a ogni client per sapere con
+// CHI deve provare a stabilire una connessione WebRTC diretta. Non
+// toccano mai l'audio vero, che non passa mai dal server.
+function joinVoice(code, pid) {
+  const lobby = getLobby(code);
+  if (!lobby) return { ok: false, error: "Lobby non trovata." };
+  const participant = lobby.participants.get(pid);
+  if (!participant || !participant.connected) return { ok: false, error: "Non fai parte di questa lobby." };
+  lobby.voicePids.add(pid);
+  return { ok: true, lobby };
+}
+
+function leaveVoice(code, pid) {
+  const lobby = getLobby(code);
+  if (!lobby) return { ok: false, error: "Lobby non trovata." };
+  lobby.voicePids.delete(pid);
+  return { ok: true, lobby };
+}
+
+function voiceRoster(lobby) {
+  return [...lobby.voicePids].map((pid) => ({ pid, name: lobby.participants.get(pid)?.name || "?" }));
+}
+
 // --- Listone pubblico -----------------------------------------------------
 //
 // Il listone (l'elenco di TUTTI i giocatori con quotazione) e' sempre
@@ -652,6 +690,7 @@ function serializeLobby(lobby, forPid) {
     hasCustomPlayers: !!lobby.customPlayers,
     customPlayersCount: lobby.customPlayers ? lobby.customPlayers.length : 0,
     hasAdvisorKey: hasAdvisor(lobby),
+    voiceRoster: voiceRoster(lobby),
     current: lobby.current
       ? {
           player: lobby.current.player,
@@ -706,5 +745,7 @@ module.exports = {
   setAdvisorApiKey,
   buildAdvisorContext,
   buildListone,
+  joinVoice,
+  leaveVoice,
   serializeLobby,
 };

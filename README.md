@@ -71,9 +71,20 @@ piu' viene scalato il budget.
   delle impostazioni. La chiave resta SOLO sul server, non viene mai
   spedita agli altri partecipanti (nemmeno all'host stesso una volta
   salvata) — se disattivato, il pannello del consigliere non compare affatto.
-- **Non c'e' ancora**: la chat vocale ("come se fosse una chiamata") — e'
-  stata rimandata apposta a un secondo passaggio, per far funzionare bene
-  prima la parte dell'asta vera.
+- **Chat vocale**: bottone "🎙️ Chat vocale" sempre visibile (in alto),
+  attiva per tutta la durata — lobby e asta — non solo durante le pause.
+  Tutti quelli nella lobby che l'attivano si sentono tra loro in tempo
+  reale, come una vera chiamata di gruppo (WebRTC diretto tra i browser,
+  il server fa solo da centralino per mettervi in contatto — l'audio vero
+  non passa mai da li'). Un pallino si accende su chi sta parlando in quel
+  momento. Limiti onesti, per restare senza infrastruttura a pagamento:
+  serve HTTPS (funziona su Render; **non** funziona provando da telefono
+  sulla stessa WiFi via `http://<ip-locale>:3000`, i browser bloccano il
+  microfono fuori da un sito sicuro); su reti molto restrittive (alcune
+  aziendali/hotel) la connessione diretta puo' non riuscire a stabilirsi,
+  capita raro in condizioni normali; pensata per gruppi fino a una decina
+  abbondante di persone (oltre, il "tutti con tutti" diretto diventerebbe
+  pesante).
 - **Dati dei giocatori**: dataset di esempio (210 giocatori reali di Serie A
   e di club europei di Champions League) dentro `data/players.json`. Ruoli
   verificati a mano da me, non da uno scraping automatico (vedi sezione
@@ -143,7 +154,7 @@ repository fosse pubblico.
 npm test
 ```
 
-Fa partire un server di prova cinque volte, simula piu' partecipanti con
+Fa partire un server di prova sei volte, simula piu' partecipanti con
 socket.io, e controlla che tutto funzioni davvero (non solo che il codice
 non abbia errori di sintassi): creazione lobby, impostazioni protette da
 password, tempo illimitato per aprire le offerte + conto alla rovescia per
@@ -153,11 +164,16 @@ salto automatico quando un ruolo e' pieno per tutti), spettatori,
 pausa/ripresa (che congela DAVVERO un conto alla rovescia gia' partito),
 annulla ultima vendita, import del listone via CSV, il listone pubblico
 (consultabile da chiunque, stato venduto/in asta/disponibile aggiornato),
-e il consigliere AI (il rifiuto quando non e' configurato/l'asta non e' in
+il consigliere AI (il rifiuto quando non e' configurato/l'asta non e' in
 pausa/chi chiede e' uno spettatore, e che una chiamata vera a Groq con una
 chiave sbagliata fallisca in modo pulito senza far cadere il server — la
 risposta VERA con una chiave giusta va provata a mano, un test automatico
-non puo' avere una chiave reale).
+non puo' avere una chiave reale), e la segnalazione della chat vocale (chi
+risulta in chiamata, l'inoltro dei messaggi WebRTC al pid giusto con il
+mittente vero non falsificabile, l'isolamento tra lobby diverse, la
+pulizia automatica alla disconnessione — il vero audio tra due browser non
+e' testabile qui, serve un browser vero con un microfono, va provato a
+mano).
 
 ## Dati reali dei giocatori (come sono stati aggiornati, onestamente)
 

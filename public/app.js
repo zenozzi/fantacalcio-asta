@@ -67,6 +67,37 @@ document.querySelectorAll(".lang-btn").forEach((btn) => {
   btn.addEventListener("click", () => setLang(btn.dataset.lang));
 });
 
+el("btnVoiceToggle").addEventListener("click", async () => {
+  const btn = el("btnVoiceToggle");
+  if (Voice.isActive()) {
+    Voice.disable();
+    btn.classList.remove("active");
+    btn.textContent = t("voiceJoinBtn");
+    el("voicePanel").hidden = true;
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = t("voiceConnecting");
+  const res = await Voice.enable();
+  btn.disabled = false;
+  if (!res.ok) {
+    btn.textContent = t("voiceJoinBtn");
+    el("voiceError").textContent = res.error;
+    return;
+  }
+  el("voiceError").textContent = "";
+  btn.classList.add("active");
+  btn.textContent = t("voiceLeaveBtn");
+  el("voicePanel").hidden = false;
+  if (lastState) Voice.sync(lastState.voiceRoster || [], lastState.you?.pid);
+});
+
+el("btnVoiceMute").addEventListener("click", () => {
+  const isMuted = Voice.toggleMute();
+  el("btnVoiceMute").classList.toggle("muted", isMuted);
+  el("btnVoiceMute").textContent = isMuted ? t("unmuteBtn") : t("muteBtn");
+});
+
 el("btnCreate").addEventListener("click", () => {
   const hostName = el("createName").value.trim();
   if (!hostName) return (el("landingError").textContent = t("errNeedName"));
@@ -367,6 +398,9 @@ function onState(state) {
   lastState = state;
   setLang(state.settings.language);
   el("langSwitch").hidden = false;
+  el("btnVoiceToggle").hidden = false;
+
+  if (window.Voice) Voice.sync(state.voiceRoster || [], state.you?.pid);
 
   if (state.status === "lobby") renderLobby(state);
   else if (state.status === "auction") renderAuction(state);

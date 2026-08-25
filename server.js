@@ -398,6 +398,42 @@ io.on("connection", (socket) => {
     }
   });
 
+  // --- Chat vocale: il server fa SOLO da centralino per la segnalazione
+  // WebRTC (chi c'e', e passare i messaggi di negoziazione tra due pid
+  // specifici) - l'audio vero viaggia sempre direttamente da browser a
+  // browser, mai da qui. ------------------------------------------------
+
+  socket.on("voice:join", (_payload, ack) => {
+    const { code, pid } = socket.data;
+    if (!code || !pid) return ack?.({ ok: false, error: "Non sei in nessuna lobby." });
+    const result = lobbyManager.joinVoice(code, pid);
+    if (!result.ok) return ack?.({ ok: false, error: result.error });
+    ack?.({ ok: true });
+    broadcastState(code);
+  });
+
+  socket.on("voice:leave", (_payload, ack) => {
+    const { code, pid } = socket.data;
+    if (!code || !pid) return ack?.({ ok: false, error: "Non sei in nessuna lobby." });
+    lobbyManager.leaveVoice(code, pid);
+    ack?.({ ok: true });
+    broadcastState(code);
+  });
+
+  // Puro inoltro: il server non capisce (e non deve) cosa c'e' dentro
+  // "data" (offerte/risposte SDP, candidati ICE) - lo gira e basta al pid
+  // destinatario, se e' davvero nella stessa lobby di chi lo manda (cosi'
+  // nessuno puo' mandare messaggi di segnalazione a una lobby a cui non
+  // appartiene).
+  socket.on("voice:signal", ({ to, data } = {}) => {
+    const { code, pid } = socket.data;
+    if (!code || !pid || !to) return;
+    const lobby = lobbyManager.getLobby(code);
+    const target = lobby?.participants.get(to);
+    if (!target || !target.connected || !target.socketId) return;
+    io.to(target.socketId).emit("voice:signal", { from: pid, data });
+  });
+
   socket.on("disconnect", () => {
     const { code } = socket.data;
     if (!code) return;

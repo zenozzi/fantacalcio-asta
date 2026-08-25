@@ -19,11 +19,23 @@
 
   <header class="topbar">
     <div class="brand">⚽ <span>Asta del Fantacalcio</span></div>
-    <div class="lang-switch" id="langSwitch" hidden>
-      <button data-lang="it" class="lang-btn active">IT</button>
-      <button data-lang="en" class="lang-btn">EN</button>
+    <div class="topbar-actions">
+      <button id="btnVoiceToggle" class="voice-pill" data-t="voiceJoinBtn" hidden>🎙️ Chat vocale</button>
+      <div class="lang-switch" id="langSwitch" hidden>
+        <button data-lang="it" class="lang-btn active">IT</button>
+        <button data-lang="en" class="lang-btn">EN</button>
+      </div>
     </div>
   </header>
+
+  <div id="voicePanel" class="voice-panel" hidden>
+    <div class="voice-panel-header">
+      <span data-t="voicePanelTitle">Chat vocale</span>
+      <button id="btnVoiceMute" class="voice-mute-btn" data-t="muteBtn">🔇 Muto</button>
+    </div>
+    <p id="voiceError" class="error"></p>
+    <ul id="voiceRosterList" class="voice-roster"></ul>
+  </div>
 
   <main id="app-main">
 
@@ -293,5 +305,6 @@
 <script src="i18n.js"></script>
 <script src="sounds.js"></script>
 <script src="app.js"></script>
+<script src="voice.js"></script>
 </body>
 </html>

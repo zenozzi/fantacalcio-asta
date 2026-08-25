@@ -115,6 +115,8 @@ const I18N = {
     voiceMicDenied: "Permesso al microfono negato. Consentilo nelle impostazioni del browser per usare la chat vocale.",
     voiceMicMissing: "Nessun microfono trovato su questo dispositivo.",
     voiceMicError: "Non sono riuscito ad accedere al microfono.",
+    voiceMicTimeout: "Il browser non ha risposto alla richiesta del microfono (controlla se c'e' una richiesta di permesso in attesa, magari dietro un'altra finestra). Riprova.",
+    voiceJoinTimeout: "Il server non ha risposto in tempo. Controlla la connessione e riprova.",
   },
   en: {
     createLobby: "Create a lobby",
@@ -226,6 +228,8 @@ const I18N = {
     voiceMicDenied: "Microphone permission denied. Allow it in your browser settings to use voice chat.",
     voiceMicMissing: "No microphone found on this device.",
     voiceMicError: "Couldn't access the microphone.",
+    voiceMicTimeout: "The browser didn't respond to the microphone request (check if a permission prompt is waiting, maybe behind another window). Try again.",
+    voiceJoinTimeout: "The server didn't respond in time. Check your connection and try again.",
   },
 };
 

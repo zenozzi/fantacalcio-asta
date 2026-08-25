@@ -233,27 +233,50 @@ function sync(roster, myPid) {
   renderRoster();
 }
 
+// Nessuna promessa qui dentro deve poter restare in sospeso per sempre:
+// sia getUserMedia che l'ack del server sono round-trip verso qualcos'altro
+// (l'utente che deve rispondere a un permesso, la rete) che in teoria non
+// garantiscono MAI di rispondere - senza un limite di tempo, il bottone
+// "Connessione..." poteva restare disabilitato per sempre con l'utente
+// senza nessun messaggio d'errore e nessun modo di riprovare (bug reale
+// riscontrato: funzionava da telefono, si bloccava cosi' da PC).
+function withTimeout(promise, ms, timeoutMessage) {
+  return Promise.race([
+    promise,
+    new Promise((_resolve, reject) => setTimeout(() => reject(new Error(timeoutMessage)), ms)),
+  ]);
+}
+
 async function enable() {
   if (voiceActive) return { ok: true };
   try {
-    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    localStream = await withTimeout(
+      navigator.mediaDevices.getUserMedia({ audio: true, video: false }),
+      20000,
+      "mic-timeout"
+    );
   } catch (e) {
-    return { ok: false, error: micErrorMessage(e) };
+    return { ok: false, error: e?.message === "mic-timeout" ? t("voiceMicTimeout") : micErrorMessage(e) };
   }
   setupSpeakingDetection("me", localStream);
   voiceActive = true;
   muted = false;
   if (!speakingTickHandle) tickSpeaking();
 
-  return new Promise((resolve) => {
+  const joinPromise = new Promise((resolve) => {
     socket.emit("voice:join", {}, (res) => {
-      if (!res?.ok) {
-        disable();
-        return resolve({ ok: false, error: res?.error || t("errGeneric") });
-      }
-      resolve({ ok: true });
+      resolve(res?.ok ? { ok: true } : { ok: false, error: res?.error || t("errGeneric") });
     });
   });
+
+  let result;
+  try {
+    result = await withTimeout(joinPromise, 10000, "join-timeout");
+  } catch (e) {
+    result = { ok: false, error: t("voiceJoinTimeout") };
+  }
+  if (!result.ok) disable();
+  return result;
 }
 
 function disable() {

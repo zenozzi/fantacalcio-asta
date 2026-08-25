@@ -30,6 +30,18 @@ function roleDotStyle(role) {
   return `--dot-color:var(${ROLE_COLOR_VAR[role]})`;
 }
 
+// Un colore stabile per ogni squadra, calcolato dal nome invece che da un
+// elenco di loghi/colori ufficiali da mantenere aggiornato (soprattutto
+// utile per il listone importato via CSV, dove le squadre non sono note
+// in anticipo): stesso nome -> sempre la stessa tonalita', diversa da
+// squadra a squadra, senza bisogno di alcuna risorsa esterna.
+function teamAccentStyle(team) {
+  let hash = 0;
+  for (let i = 0; i < team.length; i++) hash = (hash * 31 + team.charCodeAt(i)) >>> 0;
+  const hue = hash % 360;
+  return `--team-accent:hsl(${hue}, 70%, 55%)`;
+}
+
 function showScreen(name) {
   Object.values(screens).forEach((s) => s.classList.remove("active"));
   screens[name].classList.add("active");
@@ -88,18 +100,35 @@ el("btnCopyCode").addEventListener("click", () => {
 });
 
 function openListone() {
+  // Apre il modale SUBITO con uno stato di caricamento, invece di
+  // aspettare la risposta del server a schermo fermo: su una connessione
+  // lenta (es. dati mobili durante l'asta) altrimenti sembrerebbe che il
+  // bottone non abbia fatto nulla per un istante.
+  el("listoneModal").hidden = false;
+  el("listoneSearch").value = "";
+  el("listoneList").innerHTML = `<div class="listone-empty">${t("loading")}</div>`;
+  el("listoneCount").textContent = "";
+  el("listoneSearch").focus();
   socket.emit("lobby:getListone", {}, (res) => {
-    if (!res.ok) return;
+    if (!res.ok) {
+      el("listoneList").innerHTML = `<div class="listone-empty">${res.error || t("errGeneric")}</div>`;
+      return;
+    }
     listoneData = res.players;
     renderListone();
-    el("listoneModal").hidden = false;
   });
+}
+function closeListone() {
+  el("listoneModal").hidden = true;
 }
 el("btnOpenListoneLobby").addEventListener("click", openListone);
 el("btnOpenListoneAuction").addEventListener("click", openListone);
-el("btnCloseListone").addEventListener("click", () => (el("listoneModal").hidden = true));
+el("btnCloseListone").addEventListener("click", closeListone);
 el("listoneModal").addEventListener("click", (e) => {
-  if (e.target === el("listoneModal")) el("listoneModal").hidden = true;
+  if (e.target === el("listoneModal")) closeListone();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !el("listoneModal").hidden) closeListone();
 });
 el("listoneSearch").addEventListener("input", renderListone);
 document.querySelectorAll(".role-filter-btn").forEach((btn) => {
@@ -126,11 +155,16 @@ function renderListone() {
   });
 
   el("listoneCount").textContent = `${filtered.length} / ${listoneData.length}`;
+
+  if (filtered.length === 0) {
+    el("listoneList").innerHTML = `<div class="listone-empty">${t("listoneEmpty")}</div>`;
+    return;
+  }
   el("listoneList").innerHTML = filtered
     .map((p) => {
       const statusText =
         p.status === "sold" ? `${t("sold")} ${escapeHtml(p.buyerName)} (${p.soldPrice})` : p.status === "current" ? t("listoneCurrent") : "";
-      return `<div class="listone-row ${p.status}">
+      return `<div class="listone-row ${p.status}" style="${teamAccentStyle(p.team)}">
         ${roleBadgeHtml(p.role)}
         <span class="lr-name">${escapeHtml(p.name)}</span>
         <span class="lr-team">${escapeHtml(p.team)}</span>
@@ -168,21 +202,21 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
 });
 
 document.querySelectorAll(".league-check").forEach((cb) => {
-  cb.addEventListener("change", saveSettingsFromForm);
+  cb.addEventListener("change", () => saveSettingsFromForm(false));
 });
 ["settingBudget", "settingSeconds", "settingIncrement", "settingOrder", "settingLanguage"].forEach((id) => {
   el(id).addEventListener("change", () => {});
 });
-el("btnSaveSettings").addEventListener("click", saveSettingsFromForm);
+el("btnSaveSettings").addEventListener("click", () => saveSettingsFromForm(true));
 el("settingEnforceRoster").addEventListener("change", () => {
   el("squadSlotsBlock").classList.toggle("enabled", el("settingEnforceRoster").checked);
-  saveSettingsFromForm();
+  saveSettingsFromForm(false);
 });
 ["slotP", "slotD", "slotC", "slotA"].forEach((id) => {
-  el(id).addEventListener("change", saveSettingsFromForm);
+  el(id).addEventListener("change", () => saveSettingsFromForm(false));
 });
 
-function saveSettingsFromForm() {
+function saveSettingsFromForm(showConfirmation) {
   const leagues = [...document.querySelectorAll(".league-check:checked")].map((cb) => cb.value);
   const settings = {
     leagues: leagues.length ? leagues : ["Serie A"],
@@ -200,8 +234,9 @@ function saveSettingsFromForm() {
     },
   };
   socket.emit("lobby:updateSettings", settings, (res) => {
-    if (!res.ok) el("lobbyError").textContent = res.error;
-    else el("lobbyError").textContent = "";
+    if (!res.ok) return (el("lobbyError").textContent = res.error);
+    el("lobbyError").textContent = "";
+    if (showConfirmation) showToast(t("settingsSaved"), "sold", 2000);
   });
 }
 
@@ -460,6 +495,7 @@ function renderAuction(state) {
   el("playerTeam").textContent = p.team;
   el("playerRole").innerHTML = `${roleBadgeHtml(p.role)} ${t("role" + p.role)}`;
   el("playerBasePrice").textContent = p.price;
+  el("playerCard").setAttribute("style", teamAccentStyle(p.team));
 
   if (p.name !== lastSeenPlayerName) {
     lastSeenPlayerName = p.name;
@@ -538,15 +574,24 @@ function stopTick() {
   tickHandle = null;
 }
 
+// Toast generico riusabile (la vendita/il "non venduto" era l'unico caso
+// finora, ma lo stesso meccanismo serve bene anche per conferme rapide
+// come "impostazioni salvate" - un impulso che si vede e scompare, invece
+// di un messaggio permanente che poi resta li' stantio).
+function showToast(message, kind, durationMs = 3500) {
+  const toast = el("saleToast");
+  toast.textContent = message;
+  toast.className = "sale-toast show " + (kind || "");
+  clearTimeout(showToast._hideTimer);
+  showToast._hideTimer = setTimeout(() => toast.classList.remove("show"), durationMs);
+}
+
 function flashResult(result) {
   Sounds[result.sold ? "sold" : "unsold"]();
-  const toast = el("saleToast");
-  toast.textContent = result.sold
+  const message = result.sold
     ? `${result.player.name}: ${t("sold")} ${result.buyerName} ${t("for")} ${result.price}`
     : `${result.player.name}: ${t("unsold")}`;
-  toast.className = "sale-toast show " + (result.sold ? "sold" : "unsold");
-  clearTimeout(flashResult._hideTimer);
-  flashResult._hideTimer = setTimeout(() => toast.classList.remove("show"), 3500);
+  showToast(message, result.sold ? "sold" : "unsold");
 }
 
 function renderResults(state) {
@@ -556,7 +601,15 @@ function renderResults(state) {
     confettiShownForCode = state.code;
     launchConfetti();
   }
-  el("resultsGrid").innerHTML = (state.results || [])
+  const results = state.results || [];
+  // "Rosa piu' pesante": chi ha speso di piu' in totale, come proxy
+  // semplice (e discutibile quanto si vuole, ma e' un gioco) di chi si e'
+  // costruito la squadra piu' competitiva - solo un tocco di festa in
+  // piu' sulla schermata finale, non una classifica seria con vincitori
+  // e perdenti veri (il gioco vero si gioca poi, questa e' solo l'asta).
+  const topSpender = results.reduce((max, r) => (r.spent > (max?.spent ?? 0) ? r : max), null);
+
+  el("resultsGrid").innerHTML = results
     .map((r) => {
       const byRole = {};
       for (const player of r.squad) {
@@ -570,8 +623,9 @@ function renderResults(state) {
               .join("")
         )
         .join("");
-      return `<div class="result-card">
-        <h4>${escapeHtml(r.name)}</h4>
+      const isTop = topSpender && r === topSpender && topSpender.spent > 0;
+      return `<div class="result-card${isTop ? " top-spender" : ""}">
+        <h4>${isTop ? "👑 " : ""}${escapeHtml(r.name)}</h4>
         <div class="spent">${t("spent")}: ${r.spent} · ${t("remaining")}: ${r.remainingBudget}</div>
         <ul>${squadHtml || `<li>${t("nobody")}</li>`}</ul>
       </div>`;

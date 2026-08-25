@@ -100,6 +100,11 @@ const I18N = {
     listoneSearchPlaceholder: "Cerca giocatore o squadra...",
     listoneAll: "Tutti",
     listoneCurrent: "in asta ora",
+    loading: "Caricamento...",
+    errGeneric: "Qualcosa e' andato storto.",
+    listoneEmpty: "Nessun giocatore trovato con questi filtri.",
+    settingsSaved: "Impostazioni salvate.",
+    landingTagline: "L'asta del fantacalcio, dal vivo, con chi vuoi tu.",
   },
   en: {
     createLobby: "Create a lobby",
@@ -196,6 +201,11 @@ const I18N = {
     listoneSearchPlaceholder: "Search player or team...",
     listoneAll: "All",
     listoneCurrent: "up for bid now",
+    loading: "Loading...",
+    errGeneric: "Something went wrong.",
+    listoneEmpty: "No players found with these filters.",
+    settingsSaved: "Settings saved.",
+    landingTagline: "The fantacalcio auction, live, with whoever you want.",
   },
 };
 
